@@ -2609,12 +2609,14 @@
       selectDay(next);
     }
 
-    function highlightDayPills(dayIdx) {
+    function highlightDayPills(dayIdx, skipScroll = false) {
       ITINERARY_DAYS.forEach((_, i) => {
         document.querySelectorAll(`.day-pill-${i}`).forEach((pill) => {
           if (i === dayIdx) {
             pill.className = `day-pill-${i} shrink-0 px-3 py-1.5 rounded-full text-xs font-black bg-coral text-white shadow-sm transition-all`;
-            pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            if (!skipScroll && window.scrollY < 140) {
+              pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
           } else {
             pill.className = `day-pill-${i} shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white/55 dark:bg-slate-800/55 text-slate-600 dark:text-slate-300 hover:bg-white/80 transition-all`;
           }
@@ -2638,6 +2640,8 @@
       if (!preserveScroll) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         resetHeroVisuals();
+      } else {
+        updateHeroScrollState();
       }
 
       $id('hero-weather-icon').textContent = d.weatherEmoji;
@@ -2905,10 +2909,25 @@
       const idx = events.findIndex((e) => e.id === evId);
       const targetIdx = idx + dir;
       if (idx === -1 || targetIdx < 0 || targetIdx >= events.length) return;
+
+      const prevScrollY = window.scrollY;
+      const cardEl = $id('timeline-container')?.children?.[idx];
+      const prevCardTop = cardEl ? cardEl.getBoundingClientRect().top : null;
+
       const tmp = events[idx];
       events[idx] = events[targetIdx];
       events[targetIdx] = tmp;
       saveDayEvents(dayIdx, events, true);
+
+      requestAnimationFrame(() => {
+        const movedEl = $id('timeline-container')?.children?.[targetIdx];
+        if (movedEl && prevCardTop !== null) {
+          const curTop = movedEl.getBoundingClientRect().top;
+          window.scrollTo({ top: Math.max(0, window.scrollY + (curTop - prevCardTop)), behavior: 'instant' });
+        } else {
+          window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+        }
+      });
       showToast('↕️ 已調整站點順序並重算導航起點', 1800);
     }
 
@@ -2918,8 +2937,10 @@
       const events = getDayEvents(dayIdx);
       const target = events.find((e) => e.id === evId);
       if (!target) return;
+      const prevY = window.scrollY;
       const next = events.filter((e) => e.id !== evId);
       saveDayEvents(dayIdx, next, true);
+      requestAnimationFrame(() => window.scrollTo({ top: prevY, behavior: 'instant' }));
       showToast(`🗑️ 已刪除「${target.title}」`, 6000, () => restoreItinerarySnapshot(snap));
     }
 
@@ -2950,8 +2971,10 @@
       recState[spotId] = { want: true, done: false };
       safeSetObj('jp27-rec-state', recState);
 
+      const prevY = window.scrollY;
       const next = events.filter((e) => e.id !== evId);
       saveDayEvents(dayIdx, next, true);
+      requestAnimationFrame(() => window.scrollTo({ top: prevY, behavior: 'instant' }));
       renderRecommendGrid();
       showToast(`📦 已將「${target.title}」移至口袋名單`, 6000, () => restoreItinerarySnapshot(snap));
     }
