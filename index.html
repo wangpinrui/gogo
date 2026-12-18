@@ -56,6 +56,7 @@
       --glass-shadow: 0 12px 32px -8px rgba(45, 55, 72, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88);
       --orb-1: rgba(247, 168, 154, 0.50);
       --orb-2: rgba(145, 206, 238, 0.48);
+      --header-fade: rgba(255, 253, 248, 0.88);
     }
 
     html.dark {
@@ -68,6 +69,7 @@
       --glass-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       --orb-1: rgba(190, 82, 78, 0.34);
       --orb-2: rgba(56, 130, 178, 0.34);
+      --header-fade: rgba(15, 23, 42, 0.88);
     }
 
     html.fs-lg { font-size: 112%; }
@@ -263,7 +265,7 @@
   <canvas id="theme-canvas" class="fixed inset-0 w-full h-full pointer-events-none -z-[1]"></canvas>
 
   <!-- 頂部固定導覽列（無底部導覽列） -->
-  <header id="main-header" class="fixed top-0 inset-x-0 z-40 px-3 sm:px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-1.5">
+  <header id="main-header" class="fixed top-0 inset-x-0 z-40 px-3 sm:px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2" style="background: linear-gradient(to bottom, var(--header-fade) 0%, var(--header-fade) 55%, transparent 100%);">
     <div class="max-w-4xl mx-auto liquid-glass-strong rounded-full px-3.5 py-1.5 flex items-center justify-between gap-2 min-w-0">
       <button type="button" onclick="navigateTab('itinerary')" class="flex items-center gap-2 text-left min-w-0 focus:outline-none">
         <span class="text-2xl leading-none shrink-0">🗾</span>
@@ -343,7 +345,7 @@
         </button>
         <button type="button" data-tab="recommend" onclick="navigateTab('recommend')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left font-bold transition-all">
           <span class="text-xl">✨</span><span>建議行程</span>
-          <span class="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-400/30 text-amber-800 dark:text-amber-200">36點</span>
+          <span id="nav-rec-count" class="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-400/30 text-amber-800 dark:text-amber-200">36點</span>
         </button>
         <button type="button" data-tab="passport" onclick="navigateTab('passport')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left font-bold transition-all">
           <span class="text-xl">🛂</span><span>護照與日記</span>
@@ -458,8 +460,29 @@
         </details>
       </div>
 
+      <!-- 行程時間軸控制列（預設鎖定防誤觸，開啟後可新增／編輯／排序／移至口袋／刪除） -->
+      <div class="space-y-2 pt-1 min-w-0">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="timeline-count-label" class="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 truncate">📅 本日行程站點</span>
+            <span id="day-custom-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-coral/25 text-rose-800 dark:text-rose-200 shrink-0">已自訂</span>
+          </div>
+          <button type="button" id="btn-toggle-edit-mode" onclick="toggleItineraryEditMode()" class="px-3.5 py-1.5 rounded-full liquid-glass text-xs font-black text-slate-700 dark:text-slate-100 hover:brightness-95 active:scale-95 transition shrink-0">
+            ✏️ 編輯行程
+          </button>
+        </div>
+
+        <div id="itinerary-edit-toolbar" class="hidden liquid-glass-strong rounded-2xl p-3 border-2 border-coral/40 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-rose-700 dark:text-rose-200">🛠️ 編輯模式開啟中：可調整站點順序、編輯、移至口袋或刪除</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="openEventEditor(currentDayIdx, null)" class="px-3.5 py-2 rounded-xl bg-coral text-white font-black text-xs shadow active:scale-95 transition">➕ 新增本日站點</button>
+            <button type="button" onclick="resetCurrentDayItinerary()" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-200 font-bold text-xs active:scale-95 transition">↺ 還原當日預設</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 行程時間軸容器 -->
-      <div id="timeline-container" class="space-y-3.5 pt-1 min-w-0"></div>
+      <div id="timeline-container" class="space-y-3.5 min-w-0"></div>
 
       <!-- 前一天 / 後一天 切換按鈕 -->
       <div class="grid grid-cols-2 gap-3 pt-2">
@@ -482,7 +505,7 @@
             </p>
           </div>
           <button type="button" onclick="openBeefFreeCard()" class="px-3.5 py-2 rounded-2xl bg-red-600 text-white font-black text-xs shadow active:scale-95 transition shrink-0">
-            🚫 只出示不吃牛卡
+            ⚠️ 只出示不吃牛卡
           </button>
         </div>
 
@@ -504,7 +527,7 @@
             <div class="space-y-1.5">
               <label for="ai-api-key-input" class="block font-bold text-slate-500">貼上你的 Gemini API Key</label>
               <div class="flex gap-1.5">
-                <input type="password" id="ai-api-key-input" autocomplete="off" placeholder="AIzaSy..." oninput="saveGeminiKey()" class="flex-1 min-w-0 rounded-xl px-3 py-2.5 text-xs font-mono font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                <input type="password" id="ai-api-key-input" autocomplete="off" placeholder="AQ... 或 AIzaSy..." oninput="saveGeminiKey()" class="flex-1 min-w-0 rounded-xl px-3 py-2.5 text-xs font-mono font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
                 <button type="button" id="btn-toggle-key-vis" onclick="toggleKeyVisibility()" class="px-3 py-2 rounded-xl liquid-glass font-bold shrink-0">👁️</button>
               </div>
             </div>
@@ -526,32 +549,48 @@
           </div>
         </details>
 
-        <!-- 拍菜單／選照片大按鈕 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <label class="cursor-pointer rounded-2xl bg-gradient-to-br from-coral to-persimmon text-white font-black text-xs sm:text-sm py-3.5 px-3 flex items-center justify-center gap-2 shadow-md hover:brightness-105 active:scale-95 transition">
-            <span>📷 即時拍菜單</span>
-            <input type="file" id="menu-cam-input" accept="image/*" capture="environment" class="hidden" onchange="handleMenuPhotoScan(this)" />
-          </label>
-          <label class="cursor-pointer rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white font-black text-xs sm:text-sm py-3.5 px-3 flex items-center justify-center gap-2 shadow-md hover:brightness-105 active:scale-95 transition">
-            <span>🖼️ 選菜單照片</span>
-            <input type="file" id="menu-album-input" accept="image/*" class="hidden" onchange="handleMenuPhotoScan(this)" />
-          </label>
+        <!-- 拍菜單／多選相簿／剪貼簿貼上 -->
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer rounded-2xl bg-gradient-to-br from-coral to-persimmon text-white font-black text-xs sm:text-sm py-3.5 px-3 flex items-center justify-center gap-1.5 shadow-md hover:brightness-105 active:scale-95 transition text-center">
+              <span>📷 即時拍菜單</span>
+              <input type="file" id="menu-cam-input" accept="image/*" capture="environment" class="hidden" onchange="handleMenuPhotoScan(this)" />
+            </label>
+            <label class="cursor-pointer rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white font-black text-xs sm:text-sm py-3.5 px-3 flex items-center justify-center gap-1.5 shadow-md hover:brightness-105 active:scale-95 transition text-center">
+              <span>🖼️ 選照片（可多選）</span>
+              <input type="file" id="menu-album-input" accept="image/*" multiple class="hidden" onchange="handleMenuPhotoScan(this)" />
+            </label>
+          </div>
+          <button type="button" onclick="pasteMenuImagesFromClipboard()" class="w-full py-2.5 px-3 rounded-2xl liquid-glass text-xs font-black text-slate-700 dark:text-slate-100 hover:brightness-95 active:scale-[0.99] transition flex items-center justify-center gap-1.5">
+            <span>📋 貼上剪貼簿菜單圖片</span>
+            <span class="text-[10px] font-bold text-slate-400">（電腦也支援 Ctrl+V）</span>
+          </button>
         </div>
 
-        <!-- 掃描進度與照片預覽 -->
+        <!-- 掃描進度 -->
         <div id="menu-scan-status" class="hidden p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-3">
-          <span class="text-2xl animate-spin inline-block">⏳</span>
-          <div id="menu-scan-status-text" class="leading-relaxed">正在壓縮並解析日文菜單與無牛風險，請稍候約 3–6 秒...</div>
-        </div>
-        <div id="menu-scan-preview-wrap" class="hidden items-center justify-between gap-3 p-2.5 rounded-2xl bg-white/55 dark:bg-slate-800/55 border border-white/60 dark:border-white/10">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <img id="menu-scan-preview-img" src="" alt="菜單預覽" class="w-12 h-12 rounded-xl object-cover border shrink-0" />
-            <div class="min-w-0">
-              <div id="menu-scan-title" class="text-xs sm:text-sm font-black truncate">最新掃描菜單</div>
-              <div id="menu-scan-meta" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+          <span class="text-2xl animate-spin inline-block shrink-0">⏳</span>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div id="menu-scan-status-text" class="leading-relaxed">正在壓縮並解析日文菜單與無牛風險，請稍候...</div>
+            <div class="w-full h-1.5 rounded-full bg-sky-900/10 dark:bg-white/10 overflow-hidden">
+              <div id="menu-scan-progress-bar" class="h-full rounded-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
             </div>
           </div>
-          <button type="button" onclick="clearScannedMenu()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs shrink-0">清除菜單</button>
+        </div>
+
+        <!-- 已掃描菜單總覽（支援多頁縮圖、單頁移除與自動累加模式） -->
+        <div id="menu-scan-preview-wrap" class="hidden flex-col gap-2.5 p-3 rounded-2xl bg-white/60 dark:bg-slate-800/60 border border-white/60 dark:border-white/10">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div id="menu-scan-title" class="text-sm font-black truncate">最新掃描菜單</div>
+              <div id="menu-scan-meta" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
+            </div>
+            <button type="button" onclick="clearScannedMenu()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-black text-xs shrink-0 active:scale-95 transition">換間店／清除</button>
+          </div>
+          <div id="menu-scan-pages-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 leading-snug">
+            ➕ 繼續拍照／多選相簿會自動累加至目前菜單（重複菜色自動去重），換餐廳請先點「換間店／清除」。
+          </div>
         </div>
       </div>
 
@@ -565,7 +604,7 @@
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="clearCurrentOrder()" class="px-3 py-2 rounded-xl bg-slate-500/15 text-slate-600 dark:text-slate-300 font-bold text-xs active:scale-95 transition">🗑️ 清空</button>
             <button type="button" onclick="openOrderCardModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-red-600 to-coral text-white font-black text-xs sm:text-sm shadow-md active:scale-95 transition">
-              🇯🇵 合成全螢幕點餐卡
+              📱 合成全螢幕點餐卡
             </button>
           </div>
         </div>
@@ -954,6 +993,32 @@
           <div class="text-xs font-bold text-slate-400">情境篩選</div>
           <div id="rec-tag-filters" class="flex flex-wrap gap-2"></div>
         </div>
+
+        <details id="rec-add-details" class="rounded-2xl bg-white/55 dark:bg-slate-800/55 border border-white/60 dark:border-white/10 overflow-hidden group">
+          <summary class="px-4 py-3 font-black text-xs sm:text-sm flex items-center justify-between cursor-pointer select-none">
+            <span>➕ 手動新增口袋景點（支援貼上 Google Maps 連結）</span>
+            <span class="summary-chevron text-xs transition-transform duration-300">▼</span>
+          </summary>
+          <div class="px-4 pb-4 pt-2 border-t border-white/40 dark:border-white/10 space-y-2 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="new-rec-name" placeholder="景點或店家名稱 *" class="sm:col-span-2 w-full rounded-xl px-3 py-2.5 font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <select id="new-rec-region" class="w-full rounded-xl px-3 py-2.5 font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none">
+                <option value="名古屋・常滑">名古屋・常滑</option>
+                <option value="高山・飛驒">高山・飛驒</option>
+                <option value="京都">京都</option>
+                <option value="沖繩・那霸">沖繩・那霸</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="new-rec-map" placeholder="日文地名 或 Google Maps 連結（選填）" class="w-full rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <input type="text" id="new-rec-hours" placeholder="營業時間（例：10:00–21:00，選填）" class="w-full rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none" />
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="new-rec-desc" placeholder="備註（為何想去、必吃必看重點）" class="flex-1 min-w-0 rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none" />
+              <button type="button" onclick="addCustomPocketSpot()" class="px-4 py-2 rounded-xl bg-coral text-white font-black shadow active:scale-95 transition shrink-0">💾 加入口袋</button>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div id="rec-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -1283,9 +1348,12 @@
     </section>
   </main>
 
-  <!-- Toast 訊息浮動通知 -->
+  <!-- Toast 訊息浮動通知（支援單步復原） -->
   <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[95] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
-    <div id="toast-msg" class="liquid-glass-strong px-5 py-3 rounded-full text-sm font-bold shadow-2xl border border-white/60 text-slate-800 dark:text-white whitespace-nowrap max-w-[90vw] truncate"></div>
+    <div class="liquid-glass-strong px-4 py-2.5 rounded-full text-sm font-bold shadow-2xl border border-white/60 text-slate-800 dark:text-white flex items-center gap-2.5 max-w-[92vw]">
+      <span id="toast-msg" class="truncate"></span>
+      <button type="button" id="toast-undo-btn" onclick="triggerToastUndo()" class="hidden pointer-events-auto px-3 py-1 rounded-full bg-coral text-white text-xs font-black shadow active:scale-95 transition shrink-0">↩️ 復原</button>
+    </div>
   </div>
 
   <!-- 彈窗 1：純白高對比全螢幕 QR 碼掃描器 -->
@@ -1473,6 +1541,103 @@
     </div>
   </div>
 
+  <!-- 彈窗 3C：編輯／新增行程站點（精簡 5 核心欄位＋原生支援 Google Maps 連結） -->
+  <div id="modal-event-edit" class="fixed inset-0 z-[91] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-md" onclick="if(event.target===this) closeModal('modal-event-edit')">
+    <div onclick="event.stopPropagation()" class="liquid-glass-strong relative z-10 pointer-events-auto w-full max-w-md max-h-[88vh] overflow-y-auto rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="ee-modal-title" class="text-lg font-black">✏️ 編輯行程站點</h3>
+        <button type="button" onclick="closeModal('modal-event-edit')" class="w-9 h-9 rounded-full liquid-glass font-bold">✕</button>
+      </div>
+      <input type="hidden" id="ee-day-idx" />
+      <input type="hidden" id="ee-ev-id" />
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="ee-start" class="block text-xs font-bold text-slate-500 mb-1">🟢 抵達時間 *</label>
+            <input type="time" id="ee-start" class="w-full rounded-xl px-3 py-2.5 font-black bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label for="ee-end" class="block text-xs font-bold text-slate-500 mb-1">🔴 離開時間 *</label>
+            <input type="time" id="ee-end" class="w-full rounded-xl px-3 py-2.5 font-black bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+        </div>
+        <div>
+          <label for="ee-title" class="block text-xs font-bold text-slate-500 mb-1">📍 站點名稱 *</label>
+          <input type="text" id="ee-title" placeholder="例如：Café du Ciel（高島屋 51F）" class="w-full rounded-xl px-3.5 py-2.5 font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div>
+          <label for="ee-map" class="block text-xs font-bold text-slate-500 mb-1">🗺️ 地圖地點（可填日文店名，或直接貼 Google Maps 連結）</label>
+          <input type="text" id="ee-map" placeholder="例如：カフェ ド シエル 或 https://maps.app.goo.gl/..." class="w-full rounded-xl px-3.5 py-2.5 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="ee-transport" class="block text-xs font-bold text-slate-500 mb-1">🚇 交通方式</label>
+            <input type="text" id="ee-transport" placeholder="🚇 地鐵 / 🚶 步行" class="w-full rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none" />
+          </div>
+          <div>
+            <label for="ee-hours" class="block text-xs font-bold text-slate-500 mb-1">🕒 營業時間（選填）</label>
+            <input type="text" id="ee-hours" placeholder="10:00–22:00" class="w-full rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="ee-desc" class="block text-xs font-bold text-slate-500 mb-1">📝 行程說明（選填）</label>
+          <textarea id="ee-desc" rows="2" placeholder="動線、必看亮點或備註..." class="w-full rounded-xl px-3.5 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
+        </div>
+        <div>
+          <label for="ee-alert" class="block text-xs font-bold text-slate-500 mb-1">⚠️ 防雷／預約提醒（選填，預設收折顯示）</label>
+          <textarea id="ee-alert" rows="2" placeholder="例如：需排隊、不接受預約、避開含牛餐點..." class="w-full rounded-xl px-3.5 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+        </div>
+        <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/55 dark:bg-slate-800/55 cursor-pointer text-xs font-bold select-none">
+          <input type="checkbox" id="ee-fixed" class="w-4 h-4 accent-indigo-500" />
+          <span>🔒 標記為固定班次／預約時段（時間順延時自動保護跳過）</span>
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeModal('modal-event-edit')" class="py-3 rounded-2xl liquid-glass font-bold text-sm">取消</button>
+        <button type="button" onclick="saveEventEditor()" class="py-3 rounded-2xl bg-coral text-white font-black text-sm shadow active:scale-95 transition">💾 儲存站點</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 3D：從口袋名單一鍵加入指定天數行程 -->
+  <div id="modal-add-to-day" class="fixed inset-0 z-[91] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-md" onclick="if(event.target===this) closeModal('modal-add-to-day')">
+    <div onclick="event.stopPropagation()" class="liquid-glass-strong relative z-10 pointer-events-auto w-full max-w-md rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-black">➕ 加入行程表</h3>
+        <button type="button" onclick="closeModal('modal-add-to-day')" class="w-9 h-9 rounded-full liquid-glass font-bold">✕</button>
+      </div>
+      <input type="hidden" id="atd-spot-id" />
+      <div class="p-3 rounded-2xl bg-amber-400/15 border border-amber-400/35">
+        <div class="text-[11px] font-bold text-amber-800 dark:text-amber-200">準備加入的口袋景點</div>
+        <div id="atd-spot-name" class="font-black text-sm sm:text-base mt-0.5"></div>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="atd-day-select" class="block text-xs font-bold text-slate-500 mb-1">選擇要插入的天數</label>
+          <select id="atd-day-select" onchange="suggestAddToDayTimes()" class="w-full rounded-xl px-3 py-2.5 font-bold bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15 focus:outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="atd-start" class="block text-xs font-bold text-slate-500 mb-1">🟢 預計抵達</label>
+            <input type="time" id="atd-start" class="w-full rounded-xl px-3 py-2 font-black bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15" />
+          </div>
+          <div>
+            <label for="atd-end" class="block text-xs font-bold text-slate-500 mb-1">🔴 預計離開</label>
+            <input type="time" id="atd-end" class="w-full rounded-xl px-3 py-2 font-black bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15" />
+          </div>
+        </div>
+        <div>
+          <label for="atd-transport" class="block text-xs font-bold text-slate-500 mb-1">🚇 交通方式</label>
+          <input type="text" id="atd-transport" value="🚇 大眾運輸 / 🚶 步行" class="w-full rounded-xl px-3 py-2 bg-white/90 dark:bg-slate-900/80 border border-slate-300/60 dark:border-white/15" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeModal('modal-add-to-day')" class="py-3 rounded-2xl liquid-glass font-bold text-sm">取消</button>
+        <button type="button" onclick="confirmAddRecToDay()" class="py-3 rounded-2xl bg-coral text-white font-black text-sm shadow active:scale-95 transition">✅ 加入該日行程</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 彈窗 4：資料備份與還原 -->
   <div id="modal-backup" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-md" onclick="if(event.target===this) closeModal('modal-backup')">
     <div onclick="event.stopPropagation()" class="liquid-glass-strong relative z-10 pointer-events-auto w-full max-w-lg rounded-3xl p-5 space-y-4">
@@ -1500,17 +1665,32 @@
     const safeSetObj = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); return true; } catch { return false; } };
 
     let toastTimer = null;
-    function showToast(message, duration = 2600) {
-      const box = $id('toast-box'), msg = $id('toast-msg');
+    let pendingToastUndo = null;
+    function showToast(message, duration = 2600, undoFn = null) {
+      const box = $id('toast-box'), msg = $id('toast-msg'), uBtn = $id('toast-undo-btn');
       if (!box || !msg) return;
       msg.textContent = message;
+      pendingToastUndo = typeof undoFn === 'function' ? undoFn : null;
+      if (uBtn) uBtn.classList.toggle('hidden', !pendingToastUndo);
       box.classList.remove('opacity-0', 'translate-y-3');
       box.classList.add('opacity-100', 'translate-y-0');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         box.classList.remove('opacity-100', 'translate-y-0');
         box.classList.add('opacity-0', 'translate-y-3');
-      }, duration);
+        pendingToastUndo = null;
+        if (uBtn) uBtn.classList.add('hidden');
+      }, pendingToastUndo ? Math.max(duration, 6000) : duration);
+    }
+    function triggerToastUndo() {
+      hapticTap();
+      const fn = pendingToastUndo;
+      pendingToastUndo = null;
+      const box = $id('toast-box'), uBtn = $id('toast-undo-btn');
+      if (uBtn) uBtn.classList.add('hidden');
+      if (box) { box.classList.remove('opacity-100', 'translate-y-0'); box.classList.add('opacity-0', 'translate-y-3'); }
+      clearTimeout(toastTimer);
+      if (fn) fn();
     }
 
     function hapticTap() { if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} } }
@@ -1613,16 +1793,16 @@
         ]
       },
       {
-        day: 2, date: '2027/01/14 (四)', shortDate: '1/14', city: '常滑・名古屋', title: '波音博物館・常滑・則武之森＆榮商圈夜景',
+        day: 2, date: '2027/01/14 (四)', shortDate: '1/14', city: '常滑・名古屋', title: '波音博物館・常滑・Café du Ciel＆榮商圈夜景',
         weatherEmoji: '☀️', temp: '2–10°C', alt: '15 m', feel: '晴朗但沿海與夜景區有風',
-        outfit: '透氣薄長袖 + 防風外套 + 輕量圍巾（則武之森室內好逛易發熱，傍晚 Oasis 21 夜景再圍圍巾）',
-        planB: '則武之森與榮地下街全室內不受天氣影響，亦可順逛名驛地下街 ESCA。',
+        outfit: '透氣薄長袖 + 防風外套 + 輕量圍巾（高島屋室內暖氣舒適，傍晚 Oasis 21 夜景再圍圍巾）',
+        planB: 'JR 名古屋高島屋、名驛地下街 ESCA 與榮地下街全室內不受天氣影響，則武之森營業至 21:00 亦已收入口袋名單有空可補逛。',
         coords: { lat: 35.170, lng: 136.881 }, particles: ['🐱', '✨', '🐾'], stampEmoji: '🐱', tenkiQ: '名古屋',
         events: [
           { time: '10:00 - 11:20', title: 'FLIGHT OF DREAMS 波音夢想館', transport: '🚶 步行連通道', hours: '10:00–17:00（退房後免費寄放行李於舒適飯店）', desc: '退房將行李免費寄放於舒適飯店，10:00 開館近距離欣賞波音 787 初號機與西雅圖主題區。', mapQuery: 'FLIGHT OF DREAMS' },
           { time: '11:30 - 13:35', title: '常滑招財貓通＆陶瓷散步道（含午餐）', transport: '🚃 名鐵空港線 (2站)', hours: '戶外全天開放（工坊多 10:00–17:00）', desc: '打卡巨大守護貓「とこにゃん」、漫步復古紅磚陶瓷巷弄並於常滑屋享用無牛海鮮散壽司午餐，餐後返機場飯店取行李。', mapQuery: 'とこなめ招き猫通り' },
           { time: '14:07 - 14:40', title: '搭 14:07 名鐵 μ-SKY 進名古屋＆龜島入住', transport: '🚄 名鐵 μ-SKY 特急', longRail: true, hours: '14:07 發車（約 30–35 分抵名鐵名古屋）', alertNote: '🎫 經過 JR 名古屋站時，務必順路一次領取「飛驒 13 號（1/18）」＋「飛驒 36 號（1/20）」實體車票！東山線龜島站 4 號出口有電梯直達。', desc: '搭乘 14:07 μ-SKY 直奔名古屋站，先領好飛驒號實體票並前往龜島 Airbnb 放行李辦理入住。', mapQuery: '亀島駅 名古屋' },
-          { time: '15:15 - 17:15', title: '則武之森＆蔦屋書店巨型書牆', transport: '🚶 步行 / 地鐵', hours: '10:00–21:00', desc: '從龜島步行輕鬆逛明治紅磚陶瓷公園，朝聖爆紅鏡面天花板巨型書牆並順逛超市。', mapQuery: 'イオンモール Nagoya Noritake Garden' },
+          { time: '15:15 - 17:15', title: 'Café du Ciel（JR 名古屋高島屋 51F 高空景觀咖啡）', transport: '🚇 地鐵東山線 / 🚶 步行', hours: '10:00–22:00（不接受預約，熱門時段現場候位約 20 分）', alertNote: '☕ 不接受預約！建議 15:15 左右先上 JR 名古屋高島屋 51 樓排隊（靠窗景觀位等候較久、一般桌較快），剛好可從白天一路看到 17:00 前後的名古屋日落與高空夜景！', desc: '從龜島放完行李搭一站回名古屋站（或行李暫寄名站），在 51 樓高空景觀咖啡喝下午茶看夕陽，結束後直接搭東山線前往榮商圈。', mapQuery: 'カフェ ド シエル 名古屋', mapUrl: 'https://maps.app.goo.gl/hd1DPfF4LBxHa3bh6' },
           { time: '17:45 - 20:15', title: '榮商圈 Oasis 21 夜景＆晚餐（麺処ぐり虎）', transport: '🚇 地鐵東山線', hours: 'Oasis 21 10:00–21:00', desc: '登上水之宇宙船拍中部電力塔夜景，晚餐享用無牛安心的雞鹽拉麵「麺処ぐり虎」或夢幻手羽先。', mapQuery: 'オアシス21' }
         ]
       },
@@ -1805,7 +1985,7 @@
       { id:'rec-ng-4', region:'名古屋・常滑', name:'白鳥庭園（東海最大日本庭園）', tags:['📸 散步拍照','⛩️ 文化體驗'], hours:'09:00–17:00（週一休）', desc:'清幽池泉迴遊式庭園與茶室清羽亭，冬季雪吊造景優雅靜謐。', mapQuery:'白鳥庭園' },
       { id:'rec-ng-5', region:'名古屋・常滑', name:'德川園＆德川美術館', tags:['☔ 雨天備案','📸 散步拍照','⛩️ 文化體驗'], hours:'09:30–17:30（週一休）', desc:'尾張德川家大名庭園與珍藏武士甲冑、源氏物語繪卷的國寶館。', mapQuery:'徳川園' },
       { id:'rec-ng-6', region:'名古屋・常滑', name:'覺王山日泰寺文青參道', tags:['📸 散步拍照','🛍️ 逛街血拚'], hours:'10:00–18:00', desc:'東山線直達！藏著人氣布丁、水果大福與選物雜貨的質感緩坡街區。', mapQuery:'覚王山日泰寺' },
-      { id:'rec-ng-7', region:'名古屋・常滑', name:'電力科學館（でんきの科学館）', tags:['☔ 雨天備案','⛩️ 文化體驗'], hours:'09:30–17:00（免費・週一休）', desc:'伏見站步行 2 分！免費全室內互動科學與電磁體驗館，雨天吹暖氣好去處。', mapQuery:'でんきの科学館 名古屋' },
+      { id:'rec-ng-7', region:'名古屋・常滑', name:'則武之森＆蔦屋書店巨型書牆（有空再去）', tags:['☔ 雨天備案','📸 散步拍照','🛍️ 逛街血拚'], hours:'10:00–21:00', desc:'離龜島住宿步行可達且營業至 21:00！明治紅磚陶瓷公園與爆紅鏡面天花板巨型書牆，Day 2–5 晚上有空都能補逛。', mapQuery:'イオンモール Nagoya Noritake Garden' },
       { id:'rec-ng-8', region:'名古屋・常滑', name:'名古屋市美術館＆白川公園', tags:['☔ 雨天備案','📸 散步拍照'], hours:'09:30–17:00（週一休）', desc:'建築大師黑川紀章設計，館藏莫迪利亞尼與當代藝術，就在白川公園內。', mapQuery:'名古屋市美術館' },
       { id:'rec-ng-9', region:'名古屋・常滑', name:'中部機場「風之湯」展望浴場＆Sky Deck', tags:['☔ 雨天備案','🌃 夜景/夕陽'], hours:'08:00–22:00（最終入場 21:00）', desc:'邊泡溫泉邊看飛機起降的機場展望大浴場，Day 1 晚間或 Day 2 早晨皆可順遊。', mapQuery:'くつろぎ処 風の湯 中部国際空港' },
 
@@ -1918,7 +2098,7 @@
 
     document.addEventListener('DOMContentLoaded', init);
 
-    const ITINERARY_SCHEMA_VER = '2026-12-18-handbook-sync-v3';
+    const ITINERARY_SCHEMA_VER = '2026-12-18-editable-v5';
 
     function init() {
       if (safeGetStr('jp27-itinerary-ver', '') !== ITINERARY_SCHEMA_VER) {
@@ -2276,29 +2456,133 @@
     }
 
     /* =========================================================
-       11. 行程表 & 時間調整引擎 (jp27-custom-times)
+       11. 行程表 & 時間調整引擎（統一資料源 jp27-custom-itinerary，支援增刪改排序與雙向口袋同步）
        ========================================================= */
     const toMins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? (+m[1] * 60 + +m[2]) : null; };
     const toHHMM = (m) => { const n = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+    const isHttpUrl = (s) => /^https?:\/\//i.test(String(s || '').trim());
+    let itineraryEditMode = false;
 
-    function getEffectiveTimes(dayIdx) {
+    function getDefaultDayEvents(dayIdx) {
       const d = ITINERARY_DAYS[dayIdx];
-      const all = safeGetObj('jp27-custom-times', {});
-      const saved = Array.isArray(all[dayIdx]) ? all[dayIdx] : [];
+      if (!d) return [];
       return d.events.map((ev, i) => {
-        const [defS, defE] = ev.time.split('-').map((x) => x.trim());
-        const ov = saved[i];
-        if (ov && toMins(ov.start) !== null && toMins(ov.end) !== null) {
-          return { start: ov.start, end: ov.end, isCustom: ov.start !== defS || ov.end !== defE };
-        }
-        return { start: defS, end: defE, isCustom: false };
+        const parts = String(ev.time || '09:00 - 10:30').split('-').map((x) => x.trim());
+        const defS = parts[0] || '09:00';
+        const defE = parts[1] || '10:30';
+        const [stayMins, travelMins, fixed] = (TIMING_META[dayIdx] && TIMING_META[dayIdx][i]) || [90, 15, 0];
+        return {
+          id: `def_d${dayIdx}_e${i}`,
+          start: defS,
+          end: defE,
+          defaultTime: ev.time || `${defS} - ${defE}`,
+          title: ev.title || '',
+          transport: ev.transport || '🚶 步行',
+          hours: ev.hours || '',
+          desc: ev.desc || '',
+          alertNote: ev.alertNote || '',
+          mapQuery: ev.mapQuery || '',
+          mapUrl: ev.mapUrl || '',
+          longRail: Boolean(ev.longRail),
+          flightCode: ev.flightCode || '',
+          flightLinks: Array.isArray(ev.flightLinks) ? ev.flightLinks : [],
+          extraLinks: Array.isArray(ev.extraLinks) ? ev.extraLinks : [],
+          stayMins,
+          travelMins,
+          isFixed: Boolean(fixed),
+          isCustomTime: false,
+          isCustomItem: false
+        };
       });
     }
 
+    function getCustomItineraryMap() {
+      const m = safeGetObj('jp27-custom-itinerary', {});
+      return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+    }
+
+    function isDayCustomized(dayIdx) {
+      const all = getCustomItineraryMap();
+      return Array.isArray(all[dayIdx]);
+    }
+
+    function getDayEvents(dayIdx) {
+      const all = getCustomItineraryMap();
+      if (Array.isArray(all[dayIdx])) {
+        return all[dayIdx].map((ev, i) => ({
+          ...ev,
+          id: ev.id || `cust_d${dayIdx}_e${i}`,
+          start: ev.start || '09:00',
+          end: ev.end || '10:30',
+          stayMins: parseInt(ev.stayMins, 10) || Math.max(15, ((toMins(ev.end) || 630) - (toMins(ev.start) || 540))),
+          travelMins: parseInt(ev.travelMins, 10) >= 0 ? parseInt(ev.travelMins, 10) : 15,
+          isFixed: Boolean(ev.isFixed)
+        }));
+      }
+      return getDefaultDayEvents(dayIdx);
+    }
+
+    function saveDayEvents(dayIdx, events, preserveScroll = true) {
+      const all = getCustomItineraryMap();
+      all[dayIdx] = events;
+      safeSetObj('jp27-custom-itinerary', all);
+      updateNavTimeBadge();
+      renderItineraryDay(currentDayIdx, preserveScroll);
+      renderTimeEditorDay(currentDayIdx);
+    }
+
+    function captureItinerarySnapshot() {
+      return {
+        itin: JSON.stringify(getCustomItineraryMap()),
+        rec: JSON.stringify(getCustomPocketSpots()),
+        recState: JSON.stringify(safeGetObj('jp27-rec-state', {}))
+      };
+    }
+
+    function restoreItinerarySnapshot(snap) {
+      if (!snap) return;
+      try {
+        safeSetStr('jp27-custom-itinerary', snap.itin);
+        safeSetStr('jp27-custom-rec', snap.rec);
+        safeSetStr('jp27-rec-state', snap.recState);
+        updateNavTimeBadge();
+        renderItineraryDay(currentDayIdx, true);
+        renderTimeEditorDay(currentDayIdx);
+        renderRecommendGrid();
+        showToast('↩️ 已復原上一步變更', 2000);
+      } catch {}
+    }
+
     function updateNavTimeBadge() {
-      const all = safeGetObj('jp27-custom-times', {});
-      const any = Object.keys(all).some((k) => ITINERARY_DAYS[+k] && getEffectiveTimes(+k).some((t) => t.isCustom));
-      $id('nav-time-badge').classList.toggle('hidden', !any);
+      const all = getCustomItineraryMap();
+      const any = Object.keys(all).some((k) => Array.isArray(all[k]));
+      const b = $id('nav-time-badge');
+      if (b) b.classList.toggle('hidden', !any);
+    }
+
+    function toggleItineraryEditMode() {
+      hapticTap();
+      itineraryEditMode = !itineraryEditMode;
+      renderItineraryDay(currentDayIdx, true);
+      showToast(itineraryEditMode ? '✏️ 已開啟行程編輯模式' : '🔒 已鎖定行程表（防誤觸）', 1800);
+    }
+
+    function getRegionForDay(dayIdx) {
+      if (dayIdx <= 4) return '名古屋・常滑';
+      if (dayIdx <= 7) return '高山・飛驒';
+      if (dayIdx <= 10) return '京都';
+      return '沖繩・那霸';
+    }
+
+    function getNavQueryForEvent(ev) {
+      if (ev.mapQuery && !isHttpUrl(ev.mapQuery)) return ev.mapQuery;
+      return ev.title || '';
+    }
+
+    function getPlaceLinkForEvent(ev) {
+      if (ev.mapUrl && isHttpUrl(ev.mapUrl)) return ev.mapUrl;
+      if (ev.mapQuery && isHttpUrl(ev.mapQuery)) return ev.mapQuery;
+      return buildMapSearchUrl(ev.mapQuery || ev.title || '');
     }
 
     function renderDaySelectors() {
@@ -2315,7 +2599,7 @@
       hapticTap();
       currentDayIdx = Math.max(0, Math.min(ITINERARY_DAYS.length - 1, idx));
       liveWeatherOverride = null;
-      renderItineraryDay(currentDayIdx);
+      renderItineraryDay(currentDayIdx, false);
       renderTimeEditorDay(currentDayIdx);
     }
 
@@ -2338,11 +2622,12 @@
       });
     }
 
-    function renderItineraryDay(dayIdx) {
+    function renderItineraryDay(dayIdx, preserveScroll = false) {
       highlightDayPills(dayIdx);
       const d = ITINERARY_DAYS[dayIdx];
       const hotel = DAILY_HOTEL[dayIdx];
-      const times = getEffectiveTimes(dayIdx);
+      const events = getDayEvents(dayIdx);
+      const customized = isDayCustomized(dayIdx);
 
       const prevBtn = $id('btn-prev-day'), nextBtn = $id('btn-next-day');
       prevBtn.disabled = dayIdx === 0;
@@ -2350,8 +2635,10 @@
       nextBtn.disabled = dayIdx === ITINERARY_DAYS.length - 1;
       nextBtn.classList.toggle('opacity-40', dayIdx === ITINERARY_DAYS.length - 1);
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      resetHeroVisuals();
+      if (!preserveScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        resetHeroVisuals();
+      }
 
       $id('hero-weather-icon').textContent = d.weatherEmoji;
       $id('hero-day-badge').textContent = `Day ${d.day}｜${d.date}`;
@@ -2371,25 +2658,70 @@
       $id('w-feel').textContent = d.feel;
       $id('w-outfit').textContent = d.outfit;
       $id('w-planb').textContent = d.planB;
-      $id('w-live-box').classList.add('hidden');
+      if (!preserveScroll) $id('w-live-box').classList.add('hidden');
       $id('w-link-tenki').href = `https://tenki.jp/search/?keyword=${encodeURIComponent(d.tenkiQ)}`;
 
-      startCanvasParticles(dayIdx);
+      if (!preserveScroll) startCanvasParticles(dayIdx);
       renderFoodCards(DAILY_FOOD[dayIdx]);
+
+      // Update Edit Mode UI controls
+      const countLbl = $id('timeline-count-label');
+      if (countLbl) countLbl.textContent = `📅 Day ${d.day} 行程站點（${events.length} 站）`;
+      const customBadge = $id('day-custom-badge');
+      if (customBadge) customBadge.classList.toggle('hidden', !customized);
+      const editBtn = $id('btn-toggle-edit-mode');
+      if (editBtn) {
+        editBtn.textContent = itineraryEditMode ? '✅ 完成編輯' : '✏️ 編輯行程';
+        editBtn.className = itineraryEditMode
+          ? 'px-3.5 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-black shadow active:scale-95 transition shrink-0'
+          : 'px-3.5 py-1.5 rounded-full liquid-glass text-xs font-black text-slate-700 dark:text-slate-100 hover:brightness-95 active:scale-95 transition shrink-0';
+      }
+      const editBar = $id('itinerary-edit-toolbar');
+      if (editBar) editBar.classList.toggle('hidden', !itineraryEditMode);
 
       const timeline = $id('timeline-container');
       timeline.innerHTML = '';
 
-      d.events.forEach((ev, idx) => {
-        const t = times[idx];
-        const originQuery = idx === 0 ? hotel.query : d.events[idx - 1].mapQuery;
-        const originLabel = idx === 0 ? `住宿/起點：${hotel.name}` : d.events[idx - 1].title;
-        const hasValidRoute = Boolean(originQuery) && originQuery !== ev.mapQuery && !ev.transport.includes('✈️');
-        const transitUrl = hasValidRoute ? buildTransitUrl(originQuery, ev.mapQuery) : '';
-        const mapSearchUrl = buildMapSearchUrl(ev.mapQuery);
+      if (events.length === 0) {
+        timeline.innerHTML = `
+          <div class="liquid-glass rounded-3xl p-8 text-center space-y-3">
+            <div class="text-3xl">🗓️</div>
+            <div class="font-black text-sm">這一天目前沒有站點</div>
+            <div class="flex justify-center gap-2">
+              <button type="button" onclick="openEventEditor(${dayIdx}, null)" class="px-4 py-2 rounded-2xl bg-coral text-white font-black text-xs shadow">➕ 新增站點</button>
+              <button type="button" onclick="resetCurrentDayItinerary()" class="px-4 py-2 rounded-2xl liquid-glass font-bold text-xs">↺ 還原當日預設</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      events.forEach((ev, idx) => {
+        const destQuery = getNavQueryForEvent(ev);
+        const originQuery = idx === 0 ? hotel.query : getNavQueryForEvent(events[idx - 1]);
+        const originLabel = idx === 0 ? `住宿/起點：${hotel.name}` : events[idx - 1].title;
+        const hasValidRoute = Boolean(originQuery) && Boolean(destQuery) && originQuery !== destQuery && !String(ev.transport || '').includes('✈️');
+        const transitUrl = hasValidRoute ? buildTransitUrl(originQuery, destQuery) : '';
+        const placeUrl = getPlaceLinkForEvent(ev);
 
         const card = document.createElement('article');
-        card.className = 'reveal-card liquid-glass rounded-3xl p-4 sm:p-5 relative overflow-hidden min-w-0';
+        card.className = `reveal-card liquid-glass rounded-3xl p-4 sm:p-5 relative overflow-hidden min-w-0 ${itineraryEditMode ? 'ring-2 ring-coral/40' : ''}`;
+        if (preserveScroll) card.classList.add('revealed');
+
+        const editStripHtml = itineraryEditMode ? `
+          <div class="mb-3 pb-2.5 border-b border-dashed border-coral/40 flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveEventOrder(${dayIdx}, '${escapeHtml(ev.id)}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl liquid-glass text-xs font-black active:scale-95 transition ${idx === 0 ? 'opacity-35' : ''}" title="上移">⬆️</button>
+              <button type="button" onclick="moveEventOrder(${dayIdx}, '${escapeHtml(ev.id)}', 1)" ${idx === events.length - 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl liquid-glass text-xs font-black active:scale-95 transition ${idx === events.length - 1 ? 'opacity-35' : ''}" title="下移">⬇️</button>
+              <span class="text-[11px] font-bold text-slate-400 ml-1">第 ${idx + 1} 站</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openEventEditor(${dayIdx}, '${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-900 dark:text-sky-200 font-black text-xs active:scale-95 transition">✏️ 編輯</button>
+              <button type="button" onclick="moveEventToPocket(${dayIdx}, '${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400/25 text-amber-900 dark:text-amber-200 font-black text-xs active:scale-95 transition">📦 移至口袋</button>
+              <button type="button" onclick="deleteItineraryEvent(${dayIdx}, '${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-700 dark:text-rose-200 font-black text-xs active:scale-95 transition">🗑️ 刪除</button>
+            </div>
+          </div>
+        ` : '';
 
         const flightLinksHtml = Array.isArray(ev.flightLinks) && ev.flightLinks.length > 0 ? `
           <div class="mb-3 p-3 rounded-2xl bg-sky-500/10 border border-sky-400/25 space-y-2">
@@ -2418,12 +2750,13 @@
           : '';
 
         card.innerHTML = `
+          ${editStripHtml}
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-400/25 text-amber-900 dark:text-amber-200">
-                ⏰ ${escapeHtml(t.start)} - ${escapeHtml(t.end)}
+                ⏰ ${escapeHtml(ev.start)} - ${escapeHtml(ev.end)}
               </span>
-              ${t.isCustom ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-coral/25 text-rose-800 dark:text-rose-200">⏱️ 已自訂</span>' : ''}
+              ${(ev.isCustomTime || ev.isCustomItem) ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-coral/25 text-rose-800 dark:text-rose-200">✏️ 已自訂</span>' : ''}
             </div>
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-white/65 dark:bg-slate-800/65 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/10">
               ${idx === 0 ? '🏁 首站｜' : ''}${escapeHtml(ev.transport)}
@@ -2432,7 +2765,7 @@
 
           <h3 class="text-lg sm:text-xl font-black tracking-wide mb-1.5">${escapeHtml(ev.title)}</h3>
           ${ev.hours ? `<div class="inline-block mb-2 px-2.5 py-1 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-900 dark:text-sky-200">🕒 營業時間：${escapeHtml(ev.hours)}</div>` : ''}
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-3">${escapeHtml(ev.desc)}</p>
+          ${ev.desc ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-3">${escapeHtml(ev.desc)}</p>` : ''}
 
           ${alertNoteHtml}
           ${flightLinksHtml}
@@ -2453,13 +2786,189 @@
                 : `<a href="${transitUrl}" target="_blank" rel="noopener noreferrer" class="native-ext-link px-3.5 py-2 rounded-2xl bg-sky-500 text-white text-xs font-bold shadow-sm">🚇 大眾運輸導航</a>`
             ) : ''}
             ${extraLinksHtml}
-            <a href="${mapSearchUrl}" target="_blank" rel="noopener noreferrer" class="native-ext-link px-3.5 py-2 rounded-2xl liquid-glass text-xs font-bold text-slate-800 dark:text-slate-100">📍 查看地點</a>
+            <a href="${placeUrl}" target="_blank" rel="noopener noreferrer" class="native-ext-link px-3.5 py-2 rounded-2xl liquid-glass text-xs font-bold text-slate-800 dark:text-slate-100">📍 查看地點</a>
             <button type="button" data-spot="${escapeHtml(ev.title)}" onclick="showSpotAskCard(this.dataset.spot)" class="px-3.5 py-2 rounded-2xl bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-400/30 text-xs font-bold active:scale-95 transition">🗣️ 日文問路</button>
           </div>
         `;
         timeline.appendChild(card);
-        revealObserver.observe(card);
+        if (!preserveScroll) revealObserver.observe(card);
       });
+    }
+
+    function openEventEditor(dayIdx, evId) {
+      hapticTap();
+      const events = getDayEvents(dayIdx);
+      const target = evId ? events.find((e) => e.id === evId) : null;
+      $id('ee-day-idx').value = String(dayIdx);
+      $id('ee-ev-id').value = target ? target.id : '';
+      $id('ee-modal-title').textContent = target ? '✏️ 編輯行程站點' : `➕ 新增 Day ${dayIdx + 1} 站點`;
+
+      if (target) {
+        $id('ee-start').value = target.start || '10:00';
+        $id('ee-end').value = target.end || '11:30';
+        $id('ee-title').value = target.title || '';
+        $id('ee-map').value = target.mapUrl || target.mapQuery || '';
+        $id('ee-transport').value = target.transport || '🚇 大眾運輸 / 🚶 步行';
+        $id('ee-hours').value = target.hours || '';
+        $id('ee-desc').value = target.desc || '';
+        $id('ee-alert').value = target.alertNote || '';
+        $id('ee-fixed').checked = Boolean(target.isFixed);
+      } else {
+        const last = events[events.length - 1];
+        const baseMins = last && toMins(last.end) !== null ? toMins(last.end) + 15 : 600;
+        $id('ee-start').value = toHHMM(baseMins);
+        $id('ee-end').value = toHHMM(baseMins + 90);
+        $id('ee-title').value = '';
+        $id('ee-map').value = '';
+        $id('ee-transport').value = '🚇 大眾運輸 / 🚶 步行';
+        $id('ee-hours').value = '';
+        $id('ee-desc').value = '';
+        $id('ee-alert').value = '';
+        $id('ee-fixed').checked = false;
+      }
+      openModal('modal-event-edit');
+    }
+
+    function saveEventEditor() {
+      hapticTap();
+      const dayIdx = parseInt($id('ee-day-idx').value, 10);
+      const evId = $id('ee-ev-id').value.trim();
+      const title = ($id('ee-title').value || '').trim();
+      const start = $id('ee-start').value || '10:00';
+      const end = $id('ee-end').value || '11:30';
+      if (!title) return showToast('⚠️ 請輸入站點名稱');
+      if (toMins(start) === null || toMins(end) === null) return showToast('⚠️ 請選擇有效的起訖時間');
+
+      const rawMap = ($id('ee-map').value || '').trim();
+      const mapIsUrl = isHttpUrl(rawMap);
+      const transport = ($id('ee-transport').value || '').trim() || '🚶 步行';
+      const hours = ($id('ee-hours').value || '').trim();
+      const desc = ($id('ee-desc').value || '').trim();
+      const alertNote = ($id('ee-alert').value || '').trim();
+      const isFixed = Boolean($id('ee-fixed').checked);
+      const stayMins = Math.max(15, (toMins(end) - toMins(start) + 1440) % 1440 || 90);
+
+      const events = getDayEvents(dayIdx);
+      if (evId) {
+        const idx = events.findIndex((e) => e.id === evId);
+        if (idx === -1) return;
+        const old = events[idx];
+        events[idx] = {
+          ...old,
+          start,
+          end,
+          title,
+          transport,
+          hours,
+          desc,
+          alertNote,
+          mapUrl: mapIsUrl ? rawMap : '',
+          mapQuery: mapIsUrl ? (old.mapQuery && !isHttpUrl(old.mapQuery) && old.title === title ? old.mapQuery : title) : (rawMap || title),
+          stayMins,
+          isFixed,
+          isCustomItem: true,
+          isCustomTime: true
+        };
+      } else {
+        events.push({
+          id: 'cust_' + Date.now().toString(36),
+          start,
+          end,
+          defaultTime: `${start} - ${end}`,
+          title,
+          transport,
+          hours,
+          desc,
+          alertNote,
+          mapUrl: mapIsUrl ? rawMap : '',
+          mapQuery: mapIsUrl ? title : (rawMap || title),
+          longRail: false,
+          flightCode: '',
+          flightLinks: [],
+          extraLinks: [],
+          stayMins,
+          travelMins: 15,
+          isFixed,
+          isCustomItem: true,
+          isCustomTime: true
+        });
+      }
+
+      closeModal('modal-event-edit');
+      saveDayEvents(dayIdx, events, true);
+      showToast(evId ? `💾 已更新「${title}」` : `➕ 已新增「${title}」至 Day ${dayIdx + 1}`);
+    }
+
+    function moveEventOrder(dayIdx, evId, dir) {
+      hapticTap();
+      const events = getDayEvents(dayIdx);
+      const idx = events.findIndex((e) => e.id === evId);
+      const targetIdx = idx + dir;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= events.length) return;
+      const tmp = events[idx];
+      events[idx] = events[targetIdx];
+      events[targetIdx] = tmp;
+      saveDayEvents(dayIdx, events, true);
+      showToast('↕️ 已調整站點順序並重算導航起點', 1800);
+    }
+
+    function deleteItineraryEvent(dayIdx, evId) {
+      hapticTap();
+      const snap = captureItinerarySnapshot();
+      const events = getDayEvents(dayIdx);
+      const target = events.find((e) => e.id === evId);
+      if (!target) return;
+      const next = events.filter((e) => e.id !== evId);
+      saveDayEvents(dayIdx, next, true);
+      showToast(`🗑️ 已刪除「${target.title}」`, 6000, () => restoreItinerarySnapshot(snap));
+    }
+
+    function moveEventToPocket(dayIdx, evId) {
+      hapticTap();
+      const snap = captureItinerarySnapshot();
+      const events = getDayEvents(dayIdx);
+      const target = events.find((e) => e.id === evId);
+      if (!target) return;
+
+      const region = getRegionForDay(dayIdx);
+      const spotId = 'cust_rec_' + Date.now().toString(36);
+      const customList = getCustomPocketSpots();
+      customList.unshift({
+        id: spotId,
+        region,
+        name: target.title,
+        tags: ['📸 散步拍照'],
+        hours: target.hours || '依現場為準',
+        desc: target.desc || `原排於 Day ${dayIdx + 1}，移至有空再去的口袋名單。`,
+        mapQuery: getNavQueryForEvent(target),
+        mapUrl: target.mapUrl || '',
+        custom: true
+      });
+      safeSetObj('jp27-custom-rec', customList);
+
+      const recState = safeGetObj('jp27-rec-state', {});
+      recState[spotId] = { want: true, done: false };
+      safeSetObj('jp27-rec-state', recState);
+
+      const next = events.filter((e) => e.id !== evId);
+      saveDayEvents(dayIdx, next, true);
+      renderRecommendGrid();
+      showToast(`📦 已將「${target.title}」移至口袋名單`, 6000, () => restoreItinerarySnapshot(snap));
+    }
+
+    function resetCurrentDayItinerary() {
+      hapticTap();
+      if (!isDayCustomized(currentDayIdx)) {
+        return showToast(`Day ${currentDayIdx + 1} 目前已是預設行程`, 1800);
+      }
+      const snap = captureItinerarySnapshot();
+      const all = getCustomItineraryMap();
+      delete all[currentDayIdx];
+      safeSetObj('jp27-custom-itinerary', all);
+      updateNavTimeBadge();
+      renderItineraryDay(currentDayIdx, true);
+      renderTimeEditorDay(currentDayIdx);
+      showToast(`↺ 已還原 Day ${currentDayIdx + 1} 預設行程`, 6000, () => restoreItinerarySnapshot(snap));
     }
 
     function renderFoodCards(foodData) {
@@ -2494,84 +3003,76 @@
 
     function renderTimeEditorDay(dayIdx) {
       highlightDayPills(dayIdx);
-      const d = ITINERARY_DAYS[dayIdx];
-      const times = getEffectiveTimes(dayIdx);
-      $id('time-events-list').innerHTML = d.events.map((ev, idx) => {
-        const t = times[idx];
-        const [maxStay, travel, fixed] = (TIMING_META[dayIdx] && TIMING_META[dayIdx][idx]) || [60, 15, 0];
-        return `
-          <article class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-2.5 min-w-0 overflow-hidden ${t.isCustom ? 'ring-2 ring-amber-400/70' : ''}">
+      const events = getDayEvents(dayIdx);
+      $id('time-events-list').innerHTML = events.length === 0
+        ? '<div class="liquid-glass rounded-3xl p-8 text-center text-xs text-slate-400">這一天目前沒有行程站點</div>'
+        : events.map((ev, idx) => `
+          <article class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-2.5 min-w-0 overflow-hidden ${(ev.isCustomTime || ev.isCustomItem) ? 'ring-2 ring-amber-400/70' : ''}">
             <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-900 dark:text-sky-200 font-black">第 ${idx + 1} 站</span>
-                ${fixed ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-800 dark:text-indigo-200">🔒 固定班次</span>' : ''}
-                ${t.isCustom ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-black">⏱️ 已自訂</span>' : ''}
+                ${ev.isFixed ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-800 dark:text-indigo-200">🔒 固定班次</span>' : ''}
+                ${(ev.isCustomTime || ev.isCustomItem) ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-black">⏱️ 已自訂</span>' : ''}
               </div>
-              <span class="text-slate-400">預設 ${escapeHtml(ev.time)}</span>
+              <span class="text-slate-400">參考 ${escapeHtml(ev.defaultTime || (ev.start + ' - ' + ev.end))}</span>
             </div>
             <h3 class="text-sm sm:text-base font-black leading-snug break-words">${escapeHtml(ev.title)}</h3>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200">🧭 交通 ${travel}分</span>
-              <span class="px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-900 dark:text-amber-200">📊 最長停留 ${maxStay}分</span>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200">🧭 交通 ${ev.travelMins}分</span>
+              <span class="px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-900 dark:text-amber-200">📊 建議停留 ${ev.stayMins}分</span>
               ${ev.hours ? `<span class="px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-900 dark:text-sky-200">🕒 ${escapeHtml(ev.hours)}</span>` : ''}
             </div>
             <div class="grid grid-cols-2 gap-2.5 pt-1 min-w-0">
               <label class="block min-w-0">
                 <span class="block text-[11px] font-bold text-slate-500 mb-1">🟢 抵達時間</span>
-                <input type="time" value="${t.start}" onchange="onTimeEdit(${dayIdx},${idx},'start',this.value)" class="w-full min-w-0 max-w-full rounded-xl px-2.5 py-2 text-sm font-black bg-white/85 dark:bg-slate-800/85 border border-slate-300/60 dark:border-white/20" />
+                <input type="time" value="${ev.start}" onchange="onTimeEdit(${dayIdx},'${escapeHtml(ev.id)}','start',this.value)" class="w-full min-w-0 max-w-full rounded-xl px-2.5 py-2 text-sm font-black bg-white/85 dark:bg-slate-800/85 border border-slate-300/60 dark:border-white/20" />
               </label>
               <label class="block min-w-0">
                 <span class="block text-[11px] font-bold text-slate-500 mb-1">🔴 離開時間</span>
-                <input type="time" value="${t.end}" onchange="onTimeEdit(${dayIdx},${idx},'end',this.value)" class="w-full min-w-0 max-w-full rounded-xl px-2.5 py-2 text-sm font-black bg-white/85 dark:bg-slate-800/85 border border-slate-300/60 dark:border-white/20" />
+                <input type="time" value="${ev.end}" onchange="onTimeEdit(${dayIdx},'${escapeHtml(ev.id)}','end',this.value)" class="w-full min-w-0 max-w-full rounded-xl px-2.5 py-2 text-sm font-black bg-white/85 dark:bg-slate-800/85 border border-slate-300/60 dark:border-white/20" />
               </label>
             </div>
           </article>
-        `;
-      }).join('');
+        `).join('');
     }
 
-    function onTimeEdit(dayIdx, evIdx, field, val) {
+    function onTimeEdit(dayIdx, evId, field, val) {
       if (toMins(val) === null) return renderTimeEditorDay(dayIdx);
-      const times = getEffectiveTimes(dayIdx).map((t) => ({ start: t.start, end: t.end }));
-      const [maxStay] = (TIMING_META[dayIdx] && TIMING_META[dayIdx][evIdx]) || [60, 15, 0];
+      const events = getDayEvents(dayIdx);
+      const evIdx = events.findIndex((e) => e.id === evId);
+      if (evIdx === -1) return;
+
+      const cur = events[evIdx];
       if (field === 'start') {
-        times[evIdx].start = val;
-        times[evIdx].end = toHHMM(toMins(val) + maxStay);
+        cur.start = val;
+        cur.end = toHHMM(toMins(val) + (cur.stayMins || 60));
       } else {
-        times[evIdx].end = val;
+        cur.end = val;
+        const diff = (toMins(cur.end) - toMins(cur.start) + 1440) % 1440;
+        if (diff >= 15) cur.stayMins = diff;
       }
+      cur.isCustomTime = true;
 
       if ($id('time-auto-shift').checked) {
-        let prevEnd = toMins(times[evIdx].end);
-        for (let j = evIdx + 1; j < times.length; j++) {
-          const [mStay, mTrav, isFix] = (TIMING_META[dayIdx] && TIMING_META[dayIdx][j]) || [60, 15, 0];
-          if (isFix) { prevEnd = toMins(times[j].end); continue; }
-          const nS = prevEnd + mTrav;
-          const nE = nS + mStay;
-          times[j].start = toHHMM(nS);
-          times[j].end = toHHMM(nE);
+        let prevEnd = toMins(cur.end);
+        for (let j = evIdx + 1; j < events.length; j++) {
+          const item = events[j];
+          if (item.isFixed) { prevEnd = toMins(item.end); continue; }
+          const nS = prevEnd + (item.travelMins || 15);
+          const nE = nS + (item.stayMins || 60);
+          item.start = toHHMM(nS);
+          item.end = toHHMM(nE);
+          item.isCustomTime = true;
           prevEnd = nE;
         }
       }
 
-      const all = safeGetObj('jp27-custom-times', {});
-      all[dayIdx] = times;
-      safeSetObj('jp27-custom-times', all);
-      renderTimeEditorDay(dayIdx);
-      renderItineraryDay(currentDayIdx);
-      updateNavTimeBadge();
+      saveDayEvents(dayIdx, events, true);
       showToast('⏱️ 已更新時間並同步行程表');
     }
 
     function resetCurrentDayTimes() {
-      hapticTap();
-      const all = safeGetObj('jp27-custom-times', {});
-      delete all[currentDayIdx];
-      safeSetObj('jp27-custom-times', all);
-      renderTimeEditorDay(currentDayIdx);
-      renderItineraryDay(currentDayIdx);
-      updateNavTimeBadge();
-      showToast(`↺ 已還原 Day ${currentDayIdx + 1} 預設時間`);
+      resetCurrentDayItinerary();
     }
 
     /* Open-Meteo 即時氣象同步 */
@@ -2968,10 +3469,141 @@
     }
 
     /* =========================================================
-       13. ✨ 建議行程（36 景點）
+       13. ✨ 建議行程（36 預設景點＋自訂口袋景點＋一鍵加入行程）
        ========================================================= */
     const REC_REGIONS = ['全部', '名古屋・常滑', '高山・飛驒', '京都', '沖繩・那霸', '⭐ 我的想去'];
     const REC_TAGS = ['全部情境', '☔ 雨天備案', '📸 散步拍照', '🛍️ 逛街血拚', '⛩️ 文化體驗', '🌃 夜景/夕陽'];
+
+    function getCustomPocketSpots() {
+      const arr = safeGetObj('jp27-custom-rec', []);
+      return Array.isArray(arr) ? arr : [];
+    }
+
+    function getAllPocketSpots() {
+      return [...getCustomPocketSpots(), ...RECOMMEND_SPOTS];
+    }
+
+    function addCustomPocketSpot() {
+      hapticTap();
+      const name = ($id('new-rec-name')?.value || '').trim();
+      if (!name) return showToast('⚠️ 請輸入景點或店家名稱');
+      const region = $id('new-rec-region')?.value || '名古屋・常滑';
+      const rawMap = ($id('new-rec-map')?.value || '').trim();
+      const mapIsUrl = isHttpUrl(rawMap);
+      const hours = ($id('new-rec-hours')?.value || '').trim() || '依現場為準';
+      const desc = ($id('new-rec-desc')?.value || '').trim() || '自訂口袋名單景點';
+      const spotId = 'cust_rec_' + Date.now().toString(36);
+
+      const list = getCustomPocketSpots();
+      list.unshift({
+        id: spotId,
+        region,
+        name,
+        tags: ['📸 散步拍照'],
+        hours,
+        desc,
+        mapQuery: mapIsUrl ? name : (rawMap || name),
+        mapUrl: mapIsUrl ? rawMap : '',
+        custom: true
+      });
+      safeSetObj('jp27-custom-rec', list);
+
+      const st = safeGetObj('jp27-rec-state', {});
+      st[spotId] = { want: true, done: false };
+      safeSetObj('jp27-rec-state', st);
+
+      $id('new-rec-name').value = '';
+      $id('new-rec-map').value = '';
+      $id('new-rec-hours').value = '';
+      $id('new-rec-desc').value = '';
+      $id('rec-add-details')?.removeAttribute('open');
+      renderRecommendGrid();
+      showToast(`✨ 已將「${name}」加入口袋名單`);
+    }
+
+    function deleteCustomPocketSpot(spotId) {
+      hapticTap();
+      const snap = captureItinerarySnapshot();
+      const list = getCustomPocketSpots();
+      const target = list.find((s) => s.id === spotId);
+      if (!target) return;
+      safeSetObj('jp27-custom-rec', list.filter((s) => s.id !== spotId));
+      renderRecommendGrid();
+      showToast(`🗑️ 已刪除口袋景點「${target.name}」`, 6000, () => restoreItinerarySnapshot(snap));
+    }
+
+    function getDefaultDayForRegion(region) {
+      if (region === '名古屋・常滑') return 1;
+      if (region === '高山・飛驒') return 6;
+      if (region === '京都') return 10;
+      if (region === '沖繩・那霸') return 11;
+      return currentDayIdx;
+    }
+
+    function openAddRecToDayModal(spotId) {
+      hapticTap();
+      const spot = getAllPocketSpots().find((s) => s.id === spotId);
+      if (!spot) return;
+      $id('atd-spot-id').value = spot.id;
+      $id('atd-spot-name').textContent = `${spot.name}（${spot.region}）`;
+      const sel = $id('atd-day-select');
+      sel.innerHTML = ITINERARY_DAYS.map((d, i) => `<option value="${i}">Day ${d.day}（${d.shortDate}・${escapeHtml(d.city)}）</option>`).join('');
+      sel.value = String(getDefaultDayForRegion(spot.region));
+      $id('atd-transport').value = '🚇 大眾運輸 / 🚶 步行';
+      suggestAddToDayTimes();
+      openModal('modal-add-to-day');
+    }
+
+    function suggestAddToDayTimes() {
+      const dayIdx = parseInt($id('atd-day-select')?.value, 10) || 0;
+      const events = getDayEvents(dayIdx);
+      const last = events[events.length - 1];
+      const baseMins = last && toMins(last.end) !== null ? toMins(last.end) + 15 : 600;
+      if ($id('atd-start')) $id('atd-start').value = toHHMM(baseMins);
+      if ($id('atd-end')) $id('atd-end').value = toHHMM(baseMins + 90);
+    }
+
+    function confirmAddRecToDay() {
+      hapticTap();
+      const spotId = $id('atd-spot-id').value;
+      const spot = getAllPocketSpots().find((s) => s.id === spotId);
+      if (!spot) return;
+      const dayIdx = parseInt($id('atd-day-select').value, 10) || 0;
+      const start = $id('atd-start').value || '15:00';
+      const end = $id('atd-end').value || '16:30';
+      const transport = ($id('atd-transport').value || '').trim() || '🚇 大眾運輸 / 🚶 步行';
+      const stayMins = Math.max(15, (toMins(end) - toMins(start) + 1440) % 1440 || 90);
+
+      const events = getDayEvents(dayIdx);
+      events.push({
+        id: 'cust_' + Date.now().toString(36),
+        start,
+        end,
+        defaultTime: `${start} - ${end}`,
+        title: spot.name,
+        transport,
+        hours: spot.hours || '',
+        desc: spot.desc || '',
+        alertNote: '',
+        mapQuery: spot.mapQuery || spot.name,
+        mapUrl: spot.mapUrl || '',
+        longRail: false,
+        flightCode: '',
+        flightLinks: [],
+        extraLinks: [],
+        stayMins,
+        travelMins: 15,
+        isFixed: false,
+        isCustomItem: true,
+        isCustomTime: true
+      });
+
+      closeModal('modal-add-to-day');
+      currentDayIdx = dayIdx;
+      saveDayEvents(dayIdx, events, false);
+      showToast(`✅ 已將「${spot.name}」加入 Day ${dayIdx + 1} 行程！`, 2800);
+      navigateTab('itinerary');
+    }
 
     function toggleRecFlag(spotId, flagKey) {
       hapticTap();
@@ -2986,15 +3618,19 @@
       $id('rec-tag-filters').innerHTML = REC_TAGS.map((t) => `<button type="button" onclick="recTagFilter='${t}';renderRecommendFilters();renderRecommendGrid();" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all ${recTagFilter === t ? 'bg-sky-500 text-white shadow-sm' : 'bg-white/55 dark:bg-slate-800/55 text-slate-600 dark:text-slate-300'}">${t}</button>`).join('');
     }
     function renderRecommendGrid() {
+      const allSpots = getAllPocketSpots();
+      const navBadge = $id('nav-rec-count');
+      if (navBadge) navBadge.textContent = `${allSpots.length}點`;
+
       const state = safeGetObj('jp27-rec-state', {});
       let w = 0, dn = 0;
       Object.values(state).forEach((s) => { if (s && s.want) w++; if (s && s.done) dn++; });
       $id('rec-stats-badge').textContent = `⭐ 想去 ${w} ｜ ✅ 已去 ${dn}`;
 
-      const filtered = RECOMMEND_SPOTS.filter((spot) => {
+      const filtered = allSpots.filter((spot) => {
         const st = state[spot.id] || {};
         const mr = recRegionFilter === '全部' ? true : recRegionFilter === '⭐ 我的想去' ? Boolean(st.want) : spot.region === recRegionFilter;
-        const mt = recTagFilter === '全部情境' ? true : spot.tags.includes(recTagFilter);
+        const mt = recTagFilter === '全部情境' ? true : (Array.isArray(spot.tags) && spot.tags.includes(recTagFilter));
         return mr && mt;
       });
 
@@ -3003,25 +3639,36 @@
       $id('rec-empty').classList.toggle('hidden', filtered.length > 0);
       filtered.forEach((spot) => {
         const st = state[spot.id] || {};
-        const hotel = REGION_HOTEL[spot.region];
+        const hotel = REGION_HOTEL[spot.region] || REGION_HOTEL['名古屋・常滑'];
+        const navTarget = (spot.mapQuery && !isHttpUrl(spot.mapQuery)) ? spot.mapQuery : spot.name;
         const card = document.createElement('article');
         card.className = `reveal-card liquid-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 ${st.done ? 'ring-2 ring-emerald-400/70' : ''}`;
         card.innerHTML = `
           <div class="space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-skyglass/25 text-sky-900 dark:text-sky-200">📍 ${spot.region}</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="toggleRecFlag('${spot.id}','want')" class="px-2.5 py-1 rounded-full text-xs font-bold ${st.want ? 'bg-amber-400 text-slate-900' : 'bg-white/60 dark:bg-slate-800/60'}">${st.want ? '⭐ 想去' : '☆ 想去'}</button>
-                <button type="button" onclick="toggleRecFlag('${spot.id}','done')" class="px-2.5 py-1 rounded-full text-xs font-bold ${st.done ? 'bg-emerald-500 text-white' : 'bg-white/60 dark:bg-slate-800/60'}">${st.done ? '✅ 已去過' : '○ 去過'}</button>
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-skyglass/25 text-sky-900 dark:text-sky-200">📍 ${escapeHtml(spot.region)}</span>
+                ${spot.custom ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-coral/25 text-rose-800 dark:text-rose-200">自訂</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleRecFlag('${escapeHtml(spot.id)}','want')" class="px-2.5 py-1 rounded-full text-xs font-bold ${st.want ? 'bg-amber-400 text-slate-900' : 'bg-white/60 dark:bg-slate-800/60'}">${st.want ? '⭐ 想去' : '☆ 想去'}</button>
+                <button type="button" onclick="toggleRecFlag('${escapeHtml(spot.id)}','done')" class="px-2.5 py-1 rounded-full text-xs font-bold ${st.done ? 'bg-emerald-500 text-white' : 'bg-white/60 dark:bg-slate-800/60'}">${st.done ? '✅ 已去過' : '○ 去過'}</button>
+                ${spot.custom ? `<button type="button" onclick="deleteCustomPocketSpot('${escapeHtml(spot.id)}')" class="px-2 py-1 rounded-full bg-rose-500/15 text-rose-600 text-xs font-bold" title="刪除自訂景點">🗑️</button>` : ''}
               </div>
             </div>
-            <h3 class="text-base sm:text-lg font-black leading-snug">${spot.name}</h3>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${spot.desc}</p>
-            <div class="text-[11px] font-bold text-sky-800 dark:text-sky-300">🕒 營業時間：${spot.hours}</div>
+            <h3 class="text-base sm:text-lg font-black leading-snug">${escapeHtml(spot.name)}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(spot.desc)}</p>
+            <div class="text-[11px] font-bold text-sky-800 dark:text-sky-300">🕒 營業時間：${escapeHtml(spot.hours)}</div>
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/40 dark:border-white/10">
-            <a href="${buildTransitUrl(hotel.query, spot.mapQuery)}" target="_blank" rel="noopener noreferrer" class="native-ext-link text-center py-2.5 px-2 rounded-2xl bg-sky-500 text-white text-xs font-bold">🏨 從該區住宿出發</a>
-            <a href="${buildTransitFromMyLocUrl(spot.mapQuery)}" target="_blank" rel="noopener noreferrer" class="native-ext-link text-center py-2.5 px-2 rounded-2xl bg-coral text-white text-xs font-bold">📍 從目前位置出發</a>
+          <div class="space-y-2 pt-2 border-t border-white/40 dark:border-white/10">
+            <div class="grid grid-cols-2 gap-2">
+              <a href="${buildTransitUrl(hotel.query, navTarget)}" target="_blank" rel="noopener noreferrer" class="native-ext-link text-center py-2 px-2 rounded-2xl bg-sky-500 text-white text-xs font-bold">🏨 從該區住宿出發</a>
+              <a href="${buildTransitFromMyLocUrl(navTarget)}" target="_blank" rel="noopener noreferrer" class="native-ext-link text-center py-2 px-2 rounded-2xl bg-coral text-white text-xs font-bold">📍 從目前位置出發</a>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="openAddRecToDayModal('${escapeHtml(spot.id)}')" class="flex-1 py-2 px-3 rounded-2xl bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-400/35 text-xs font-black active:scale-95 transition">➕ 加入行程表</button>
+              ${spot.mapUrl ? `<a href="${escapeHtml(spot.mapUrl)}" target="_blank" rel="noopener noreferrer" class="native-ext-link py-2 px-3 rounded-2xl liquid-glass text-xs font-bold text-slate-700 dark:text-slate-200">🗺️ 原地圖連結</a>` : ''}
+            </div>
           </div>
         `;
         grid.appendChild(card);
@@ -3494,15 +4141,45 @@
     }
 
     /* =========================================================
-       17. 📸 AI 拍菜單（BYOK Gemini API）＋離線通用點餐引擎
+       17. 📸 AI 拍菜單（BYOK Gemini API・多張累加去重＋剪貼簿貼上＋離線通用點餐）
        ========================================================= */
     const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const MAX_STORED_THUMBS = 12;
     let activeRiskFilter = 'all';
     let quickPointQty = 1;
     let lastOrderCardSpeechText = '';
+    let isScanningMenu = false;
 
-    const getScannedMenu = () => safeGetObj('jp27-scanned-menu', null);
-    const saveScannedMenu = (m) => safeSetObj('jp27-scanned-menu', m);
+    function normalizeScannedMenu(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const items = Array.isArray(raw.items) ? raw.items : [];
+      if (Array.isArray(raw.pages)) {
+        return {
+          restaurant: String(raw.restaurant || '現場掃描菜單').trim(),
+          pages: raw.pages,
+          items
+        };
+      }
+      // Migrate legacy v5 single-page shape
+      if (items.length === 0) return null;
+      const legacyPageId = 'p_legacy';
+      return {
+        restaurant: String(raw.restaurant || '現場掃描菜單').trim(),
+        pages: [{ id: legacyPageId, thumb: raw.thumb || '', ts: raw.ts || '', count: items.length }],
+        items: items.map((it) => ({ ...it, pageId: it.pageId || legacyPageId }))
+      };
+    }
+
+    const getScannedMenu = () => normalizeScannedMenu(safeGetObj('jp27-scanned-menu', null));
+    function saveScannedMenu(m) {
+      if (safeSetObj('jp27-scanned-menu', m)) return true;
+      // If localStorage quota is tight, strip thumbnails first so parsed text stays intact
+      if (m && Array.isArray(m.pages)) {
+        const slim = { ...m, pages: m.pages.map((p) => ({ ...p, thumb: '' })) };
+        return safeSetObj('jp27-scanned-menu', slim);
+      }
+      return false;
+    }
     const getManualDishes = () => {
       const arr = safeGetObj('jp27-manual-dishes', []);
       return Array.isArray(arr) ? arr : [];
@@ -3577,7 +4254,7 @@
           : { temperature: 0.2, maxOutputTokens: 64 }
       };
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 30000);
+      const tid = setTimeout(() => ctrl.abort(), 35000);
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -3594,7 +4271,7 @@
         if (!text) throw new Error('模型未回傳內容，請重拍更清晰的菜單照片');
         return text;
       } catch (err) {
-        if (err.name === 'AbortError') throw new Error('連線逾時（超過 30 秒），請確認網路訊號或改用下方離線工具');
+        if (err.name === 'AbortError') throw new Error('連線逾時（超過 35 秒），請確認網路訊號或改用下方離線工具');
         throw err;
       } finally {
         clearTimeout(tid);
@@ -3628,105 +4305,240 @@
       }
     }
 
-    function compressMenuPhoto(file, onDone) {
-      const rd = new FileReader();
-      rd.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          let w = img.width, h = img.height, max = 1400;
-          if (Math.max(w, h) > max) {
-            if (w >= h) { h = Math.round(h * max / w); w = max; }
-            else { w = Math.round(w * max / h); h = max; }
-          }
-          c.width = w; c.height = h;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = c.toDataURL('image/jpeg', 0.82);
-          // Also generate tiny thumbnail for localStorage preview
-          const tc = document.createElement('canvas');
-          const tw = 160, th = Math.max(80, Math.round(h * 160 / w));
-          tc.width = tw; tc.height = th;
-          tc.getContext('2d').drawImage(img, 0, 0, tw, th);
-          onDone({
-            base64: dataUrl.split(',')[1],
-            thumb: tc.toDataURL('image/jpeg', 0.65)
-          });
+    function compressMenuPhotoAsync(file) {
+      return new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onerror = () => reject(new Error('讀取圖片失敗'));
+        rd.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('圖片格式不支援（請改用 JPG/PNG 截圖或相簿照片）'));
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            let w = img.width, h = img.height, max = 1280;
+            if (Math.max(w, h) > max) {
+              if (w >= h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = c.toDataURL('image/jpeg', 0.78);
+            const tc = document.createElement('canvas');
+            const tw = 128, th = Math.max(72, Math.round(h * 128 / w));
+            tc.width = tw; tc.height = th;
+            tc.getContext('2d').drawImage(img, 0, 0, tw, th);
+            resolve({
+              base64: dataUrl.split(',')[1],
+              thumb: tc.toDataURL('image/jpeg', 0.55)
+            });
+          };
+          img.src = e.target.result;
         };
-        img.src = e.target.result;
-      };
-      rd.readAsDataURL(file);
+        rd.readAsDataURL(file);
+      });
     }
 
-    async function handleMenuPhotoScan(input) {
-      if (!input.files || !input.files[0]) return;
-      const file = input.files[0];
-      input.value = '';
+    function normDishKey(ja, price) {
+      const cleanJa = String(ja || '')
+        .replace(/[\s　・･\-—_()（）「」『』\[\]【】]/g, '')
+        .toLowerCase();
+      return `${cleanJa}|${parseInt(price, 10) || 0}`;
+    }
 
+    function sleepMs(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+    async function handleMenuPhotoScan(input) {
+      if (!input.files || !input.files.length) return;
+      const files = Array.from(input.files);
+      input.value = '';
+      await processMenuFiles(files);
+    }
+
+    async function pasteMenuImagesFromClipboard() {
+      hapticTap();
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        return showToast('💡 此瀏覽器不支援按鈕讀取剪貼簿，請直接點「選照片」或使用 Ctrl+V', 3200);
+      }
+      try {
+        const clipItems = await navigator.clipboard.read();
+        const imgFiles = [];
+        for (const ci of clipItems) {
+          const imgType = ci.types.find((t) => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await ci.getType(imgType);
+            imgFiles.push(blob);
+          }
+        }
+        if (imgFiles.length === 0) {
+          return showToast('⚠️ 剪貼簿裡目前沒有圖片，請先複製菜單圖片或截圖', 2800);
+        }
+        await processMenuFiles(imgFiles);
+      } catch {
+        showToast('⚠️ 無法讀取剪貼簿權限，請改按「選照片」或電腦按 Ctrl+V', 3200);
+      }
+    }
+
+    // Listen for Ctrl+V / clipboard paste when user is on the Menu tab
+    document.addEventListener('paste', (e) => {
+      if (currentTab !== 'menu') return;
+      const clip = e.clipboardData;
+      if (!clip || !clip.items) return;
+      const imgFiles = [];
+      for (let i = 0; i < clip.items.length; i++) {
+        const item = clip.items[i];
+        if (item.type && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imgFiles.push(f);
+        }
+      }
+      if (imgFiles.length > 0) {
+        e.preventDefault();
+        processMenuFiles(imgFiles);
+      }
+    });
+
+    async function processMenuFiles(files) {
+      if (isScanningMenu) {
+        return showToast('⏳ 上一批菜單還在解析中，請稍候幾秒', 2200);
+      }
       if (!getGeminiKey()) {
         $id('ai-key-details')?.setAttribute('open', '');
         showToast('🔑 請先貼上你的 Gemini API Key 再拍菜單喔！', 3200);
         return;
       }
 
+      isScanningMenu = true;
+      const total = files.length;
       const statusBox = $id('menu-scan-status');
       const statusText = $id('menu-scan-status-text');
+      const progBar = $id('menu-scan-progress-bar');
       if (statusBox) { statusBox.classList.remove('hidden'); statusBox.classList.add('flex'); }
-      if (statusText) statusText.textContent = '正在壓縮菜單照片並送交 Gemini 翻譯與無牛排雷，請稍候...';
+      if (progBar) progBar.style.width = '5%';
 
-      compressMenuPhoto(file, async ({ base64, thumb }) => {
-        const prompt = [
-          '你是日本旅遊無牛飲食助理。請辨識這張日文菜單照片中的所有主要菜色，翻譯成繁體中文，並嚴格判斷是否違反「完全不吃牛肉、牛脂、牛肉精、牛骨湯」的紅線。',
-          '請只回傳合法的 JSON 物件（不要任何 Markdown 說明文字），格式如下：',
-          '{"restaurant":"推測店名或料理類型","items":[{"ja":"完整日文原菜名","zh":"自然繁體中文菜名","price":1200,"risk":"safe|check|beef","reason":"簡短說明食材或風險，20字內"}]}',
-          'risk 判斷規則：',
-          '- "beef"：明確含牛肉、和牛、飛驒牛、牛舌、牛筋、牛肉排、牛骨湯、牛肉燴飯等。',
-          '- "check"：咖哩、多蜜醬、漢堡排、可樂餅、炸物（可能含牛脂）、湯頭不明的拉麵或洋食，需向店員確認。',
-          '- "safe"：明確為豬肉、雞肉、鴨肉、純海鮮、蔬食、甜點或飲品。',
-          'price 若菜單未標示請填 0；請務必忠實列出照片上可辨識的菜色，最多 35 道。'
-        ].join('\n');
+      let addedTotal = 0;
+      let dupTotal = 0;
+      let okCount = 0;
+      const failedMsgs = [];
 
-        try {
-          const raw = await callGeminiApi([
-            { text: prompt },
-            { inline_data: { mime_type: 'image/jpeg', data: base64 } }
-          ], true);
-          const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-          const parsed = JSON.parse(cleaned);
-          const items = Array.isArray(parsed.items) ? parsed.items : [];
-          if (items.length === 0) throw new Error('照片中辨識不到菜色，請靠近一點重拍');
+      try {
+        for (let i = 0; i < total; i++) {
+          const idxLabel = total > 1 ? `第 ${i + 1} / ${total} 張` : '菜單照片';
+          if (statusText) statusText.textContent = `正在壓縮並解析 ${idxLabel}（翻譯＋無牛排雷），請稍候...`;
+          if (progBar) progBar.style.width = `${Math.max(8, Math.round((i / total) * 100))}%`;
 
-          const normalized = items.map((it, idx) => ({
-            id: 'ai_' + idx + '_' + Date.now().toString(36),
-            ja: String(it.ja || '').trim() || String(it.zh || '未命名菜色'),
-            zh: String(it.zh || '').trim() || String(it.ja || ''),
-            price: parseInt(it.price, 10) || 0,
-            risk: ['safe', 'check', 'beef'].includes(it.risk) ? it.risk : 'check',
-            reason: String(it.reason || '').trim()
-          }));
+          try {
+            const { base64, thumb } = await compressMenuPhotoAsync(files[i]);
+            const currentMenu = getScannedMenu();
+            const restHint = currentMenu && currentMenu.restaurant && currentMenu.restaurant !== '現場掃描菜單'
+              ? `目前正在掃描同一間餐廳（${currentMenu.restaurant}）的後續頁面。`
+              : '';
+            const prompt = [
+              '你是日本旅遊無牛飲食助理。' + restHint + '請辨識這張日文菜單照片中的所有主要菜色，翻譯成繁體中文，並嚴格判斷是否違反「完全不吃牛肉、牛脂、牛肉精、牛骨湯」的紅線。',
+              '請只回傳合法的 JSON 物件（不要任何 Markdown 說明文字），格式如下：',
+              '{"restaurant":"推測店名或料理類型","items":[{"ja":"完整日文原菜名","zh":"自然繁體中文菜名","price":1200,"risk":"safe|check|beef","reason":"簡短說明食材或風險，20字內"}]}',
+              'risk 判斷規則：',
+              '- "beef"：明確含牛肉、和牛、飛驒牛、牛舌、牛筋、牛肉排、牛骨湯、牛肉燴飯等。',
+              '- "check"：咖哩、多蜜醬、漢堡排、可樂餅、炸物（可能含牛脂）、湯頭不明的拉麵或洋食，需向店員確認。',
+              '- "safe"：明確為豬肉、雞肉、鴨肉、純海鮮、蔬食、甜點或飲品。',
+              'price 若菜單未標示請填 0；請務必忠實列出照片上可辨識的菜色，最多 35 道。'
+            ].join('\n');
 
-          // Clear old AI cart quantities while keeping manual dishes
-          const cart = getOrderCart();
-          Object.keys(cart).forEach((k) => { if (k.startsWith('ai_')) delete cart[k]; });
-          saveOrderCart(cart);
+            const raw = await callGeminiApi([
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+            ], true);
+            const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+            const parsed = JSON.parse(cleaned);
+            const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+            if (rawItems.length === 0) throw new Error('辨識不到菜色，請靠近重拍');
 
-          saveScannedMenu({
-            restaurant: String(parsed.restaurant || '現場掃描菜單').trim(),
-            thumb,
-            ts: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }),
-            items: normalized
-          });
-          activeRiskFilter = 'all';
-          renderMenuSystem();
-          showToast(`✅ 解析完成！共辨識 ${normalized.length} 道菜色`, 2800);
-        } catch (err) {
-          showToast(`❌ 菜單解析失敗：${err.message}`, 4200);
-        } finally {
-          if (statusBox) { statusBox.classList.add('hidden'); statusBox.classList.remove('flex'); }
+            const menuState = getScannedMenu() || { restaurant: '', pages: [], items: [] };
+            const existingKeys = new Set(menuState.items.map((it) => normDishKey(it.ja, it.price)));
+            const pageId = 'p_' + Date.now().toString(36) + '_' + i;
+            const newPageItems = [];
+            let pageDups = 0;
+
+            rawItems.forEach((it, idx) => {
+              const ja = String(it.ja || '').trim() || String(it.zh || '未命名菜色');
+              const zh = String(it.zh || '').trim() || ja;
+              const price = parseInt(it.price, 10) || 0;
+              const k = normDishKey(ja, price);
+              if (existingKeys.has(k)) { pageDups++; return; }
+              existingKeys.add(k);
+              newPageItems.push({
+                id: `ai_${pageId}_${idx}`,
+                pageId,
+                ja,
+                zh,
+                price,
+                risk: ['safe', 'check', 'beef'].includes(it.risk) ? it.risk : 'check',
+                reason: String(it.reason || '').trim()
+              });
+            });
+
+            const guessedRest = String(parsed.restaurant || '').trim();
+            if (!menuState.restaurant || menuState.restaurant === '現場掃描菜單') {
+              menuState.restaurant = guessedRest || '現場掃描菜單';
+            }
+            const keepThumb = menuState.pages.length < MAX_STORED_THUMBS ? thumb : '';
+            menuState.pages.push({
+              id: pageId,
+              thumb: keepThumb,
+              ts: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }),
+              count: newPageItems.length
+            });
+            menuState.items = [...menuState.items, ...newPageItems];
+
+            saveScannedMenu(menuState);
+            addedTotal += newPageItems.length;
+            dupTotal += pageDups;
+            okCount++;
+
+            // Progressive render so user sees each page immediately
+            renderMenuSystem();
+            if (progBar) progBar.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
+            if (i < total - 1) await sleepMs(350);
+          } catch (err) {
+            failedMsgs.push(`第 ${i + 1} 張：${err.message}`);
+          }
         }
-      });
+
+        if (okCount === 0) {
+          showToast(`❌ 解析失敗：${failedMsgs[0] || '未知錯誤'}`, 4500);
+        } else if (failedMsgs.length > 0) {
+          showToast(`⚠️ 成功 ${okCount}/${total} 張（新增 ${addedTotal} 道），失敗：${failedMsgs[0]}`, 4500);
+        } else {
+          const dupNote = dupTotal > 0 ? `（自動去重 ${dupTotal} 道）` : '';
+          showToast(`✅ 解析 ${okCount} 張完成！新增 ${addedTotal} 道${dupNote}`, 3200);
+        }
+      } finally {
+        isScanningMenu = false;
+        if (statusBox) { statusBox.classList.add('hidden'); statusBox.classList.remove('flex'); }
+        if (progBar) progBar.style.width = '0%';
+      }
+    }
+
+    function removeScannedPage(pageId) {
+      hapticTap();
+      const menu = getScannedMenu();
+      if (!menu) return;
+      const removedIds = new Set(menu.items.filter((it) => it.pageId === pageId).map((it) => it.id));
+      const nextPages = menu.pages.filter((p) => p.id !== pageId);
+      const nextItems = menu.items.filter((it) => it.pageId !== pageId);
+
+      const cart = getOrderCart();
+      removedIds.forEach((id) => delete cart[id]);
+      saveOrderCart(cart);
+
+      if (nextPages.length === 0 || nextItems.length === 0) {
+        try { localStorage.removeItem('jp27-scanned-menu'); } catch {}
+      } else {
+        saveScannedMenu({ ...menu, pages: nextPages, items: nextItems });
+      }
+      renderMenuSystem();
+      showToast('🗑️ 已移除該頁菜單與其菜色', 1800);
     }
 
     function clearScannedMenu() {
@@ -3735,8 +4547,9 @@
       const cart = getOrderCart();
       Object.keys(cart).forEach((k) => { if (k.startsWith('ai_')) delete cart[k]; });
       saveOrderCart(cart);
+      activeRiskFilter = 'all';
       renderMenuSystem();
-      showToast('🗑️ 已清除掃描菜單', 1800);
+      showToast('🆕 已清除舊菜單，可開始拍新餐廳', 2000);
     }
 
     function getAllActiveDishes() {
@@ -3751,17 +4564,37 @@
       renderQuickQtyButtons();
 
       const scanned = getScannedMenu();
-      const manItems = getManualDishes();
       const allItems = getAllActiveDishes();
 
       const prevWrap = $id('menu-scan-preview-wrap');
       if (scanned && Array.isArray(scanned.items) && scanned.items.length > 0) {
         if (prevWrap) { prevWrap.classList.remove('hidden'); prevWrap.classList.add('flex'); }
-        if ($id('menu-scan-preview-img')) $id('menu-scan-preview-img').src = scanned.thumb || '';
         if ($id('menu-scan-title')) $id('menu-scan-title').textContent = scanned.restaurant || '最新掃描菜單';
         const safeCnt = scanned.items.filter((i) => i.risk === 'safe').length;
+        const checkCnt = scanned.items.filter((i) => i.risk === 'check').length;
         const beefCnt = scanned.items.filter((i) => i.risk === 'beef').length;
-        if ($id('menu-scan-meta')) $id('menu-scan-meta').textContent = `${scanned.ts || ''} 掃描｜共 ${scanned.items.length} 道（🟢安心 ${safeCnt}・🔴含牛 ${beefCnt}）`;
+        const pageCnt = Array.isArray(scanned.pages) ? scanned.pages.length : 1;
+        if ($id('menu-scan-meta')) {
+          $id('menu-scan-meta').innerHTML = `
+            <span class="whitespace-nowrap">${pageCnt} 頁・共 ${scanned.items.length} 道</span>
+            <span class="whitespace-nowrap px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200">🟢 ${safeCnt}</span>
+            <span class="whitespace-nowrap px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-900 dark:text-amber-200">🟡 ${checkCnt}</span>
+            <span class="whitespace-nowrap px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">🔴 ${beefCnt}</span>
+          `;
+        }
+        const strip = $id('menu-scan-pages-strip');
+        if (strip) {
+          strip.innerHTML = (scanned.pages || []).map((p, idx) => `
+            <div class="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-slate-300/60 dark:border-white/15 bg-slate-200/70 dark:bg-slate-700/70">
+              ${p.thumb
+                ? `<img src="${p.thumb}" alt="第 ${idx + 1} 頁" class="w-full h-full object-cover" />`
+                : `<div class="w-full h-full flex items-center justify-center text-xs font-black text-slate-500">P${idx + 1}</div>`
+              }
+              <span class="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] font-black text-center leading-tight py-0.5">P${idx + 1}·${p.count ?? ''}</span>
+              <button type="button" onclick="removeScannedPage('${escapeHtml(p.id)}')" title="移除此頁" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600/95 text-white text-[10px] font-black flex items-center justify-center leading-none shadow">✕</button>
+            </div>
+          `).join('');
+        }
       } else if (prevWrap) {
         prevWrap.classList.add('hidden');
         prevWrap.classList.remove('flex');
@@ -3771,7 +4604,7 @@
       if (allItems.length > 0) {
         parsedSec?.classList.remove('hidden');
         renderRiskFilters(allItems);
-        renderParsedDishCards(allItems);
+        renderParsedDishCards(allItems, scanned ? (scanned.pages || []) : []);
       } else {
         parsedSec?.classList.add('hidden');
       }
@@ -3782,9 +4615,9 @@
     function renderRiskFilters(items) {
       const filters = [
         { id: 'all', label: `全部 (${items.length})` },
-        { id: 'safe', label: `🟢 無牛安心 (${items.filter((i) => i.risk === 'safe').length})` },
-        { id: 'check', label: `🟡 需確認 (${items.filter((i) => i.risk === 'check').length})` },
-        { id: 'beef', label: `🔴 避開含牛 (${items.filter((i) => i.risk === 'beef').length})` }
+        { id: 'safe', label: `🟢 安心 (${items.filter((i) => i.risk === 'safe').length})` },
+        { id: 'check', label: `🟡 待確認 (${items.filter((i) => i.risk === 'check').length})` },
+        { id: 'beef', label: `🔴 含牛 (${items.filter((i) => i.risk === 'beef').length})` }
       ];
       $id('menu-risk-filters').innerHTML = filters.map((f) => `
         <button type="button" onclick="activeRiskFilter='${f.id}';renderMenuSystem();" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${activeRiskFilter === f.id ? 'bg-coral text-white shadow-sm' : 'liquid-glass'}">
@@ -3793,8 +4626,10 @@
       `).join('');
     }
 
-    function renderParsedDishCards(items) {
+    function renderParsedDishCards(items, pages) {
       const cart = getOrderCart();
+      const pageNumMap = new Map((pages || []).map((p, i) => [p.id, i + 1]));
+      const showPageBadge = (pages || []).length > 1;
       const filtered = activeRiskFilter === 'all' ? items : items.filter((it) => it.risk === activeRiskFilter);
       const box = $id('menu-parsed-list');
       if (!box) return;
@@ -3806,6 +4641,7 @@
           const isBeef = it.risk === 'beef';
           const isCheck = it.risk === 'check';
           const isManual = String(it.id).startsWith('man_');
+          const pNum = pageNumMap.get(it.pageId);
           const badge = isBeef
             ? '<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">🔴 含牛避開</span>'
             : isCheck
@@ -3821,6 +4657,7 @@
               <div class="min-w-0 space-y-0.5 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${badge}
+                  ${showPageBadge && pNum ? `<span class="px-1.5 py-0.5 rounded-full bg-slate-500/15 text-slate-600 dark:text-slate-300 text-[10px] font-black">P${pNum}</span>` : ''}
                   ${isManual ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-900 dark:text-sky-200 text-[10px] font-black">✍️ 手動</span>' : ''}
                   ${it.price > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-900 dark:text-amber-200 text-[11px] font-black">¥${it.price.toLocaleString()}</span>` : ''}
                 </div>
@@ -3830,7 +4667,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${isBeef
-                  ? '<span class="px-2.5 py-1.5 rounded-xl bg-red-600/15 text-red-700 dark:text-red-300 font-black text-[11px]">🚫 不建議</span>'
+                  ? '<span class="px-2.5 py-1.5 rounded-xl bg-red-600/15 text-red-700 dark:text-red-300 font-black text-[11px]">避開</span>'
                   : `<button type="button" onclick="adjustMenuQty('${escapeHtml(it.id)}', -1)" class="w-9 h-9 rounded-xl liquid-glass font-black text-base flex items-center justify-center active:scale-90 transition ${qty === 0 ? 'opacity-40' : ''}">−</button>
                      <span class="w-6 text-center font-black text-sm ${qty > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}">${qty}</span>
                      <button type="button" onclick="adjustMenuQty('${escapeHtml(it.id)}', 1)" class="w-9 h-9 rounded-xl bg-coral text-white font-black text-base flex items-center justify-center shadow active:scale-90 transition">＋</button>`
