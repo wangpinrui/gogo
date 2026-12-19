@@ -754,6 +754,41 @@
     #modal-flight-hotel:not(.flex), #modal-order-card:not(.flex), #modal-event-edit:not(.flex),
     #modal-add-to-day:not(.flex), #modal-backup:not(.flex) { display: none !important; }
     #nav-overlay.hidden { display: none !important; }
+
+    /* === 修正：浮動通知 #toast-box 置中位移不被 translate-y 覆蓋 === */
+    #toast-box {
+      left: 50% !important;
+      transform: translateX(-50%) translateY(0.75rem) !important;
+      max-width: calc(100vw - 1.5rem);
+      width: max-content;
+    }
+    #toast-box.opacity-100 {
+      transform: translateX(-50%) translateY(0px) !important;
+    }
+    #toast-box > div {
+      max-width: calc(100vw - 1.5rem);
+    }
+    #toast-msg {
+      white-space: normal;
+      word-break: break-word;
+    }
+
+
+    /* === 修正：動態縮放資訊欄 #compact-hero-bar 提高不透明度，避免與底下文字重疊 === */
+    #compact-hero-bar {
+      z-index: 35 !important;
+    }
+    #compact-hero-bar > button {
+      background: rgba(255, 255, 255, 0.97) !important;
+      backdrop-filter: blur(32px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+    }
+    html.dark #compact-hero-bar > button {
+      background: rgba(15, 23, 42, 0.97) !important;
+      box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    }
+
   </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased selection:bg-coral/30">
