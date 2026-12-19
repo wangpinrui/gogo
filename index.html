@@ -255,23 +255,133 @@
       }
     }
 
-    /* 離線保底樣式：Tailwind CDN 無法載入時維持基本版面與彈窗隱藏 */
+    /* 離線保底樣式：Tailwind CDN 無法載入時維持完整排版、按鈕、膠囊與彈窗隱藏 */
     .hidden { display: none !important; }
+    .fixed { position: fixed; }
+    .relative { position: relative; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .inset-x-0 { left: 0; right: 0; }
+    .top-0 { top: 0; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    .z-\[75\] { z-index: 75; }
+    .z-\[85\] { z-index: 85; }
+    .z-\[88\] { z-index: 88; }
+    .z-\[90\] { z-index: 90; }
+    .z-\[91\] { z-index: 91; }
+    .z-\[92\] { z-index: 92; }
+    .z-\[95\] { z-index: 95; }
+
     .max-w-4xl { max-width: 56rem; margin-left: auto; margin-right: auto; }
+    .max-w-lg { max-width: 32rem; margin-left: auto; margin-right: auto; }
+    .max-w-md { max-width: 28rem; margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+    .min-w-0 { min-width: 0; }
+    .shrink-0 { flex-shrink: 0; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-hidden { overflow: hidden; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-3\.5 { gap: 0.875rem; }
+
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-3\.5 > * + * { margin-top: 0.875rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+
     .rounded-3xl { border-radius: 1.5rem; }
     .rounded-2xl { border-radius: 1rem; }
     .rounded-xl { border-radius: 0.75rem; }
     .rounded-full { border-radius: 9999px; }
-    .p-5 { padding: 1.25rem; }
-    .p-4 { padding: 1rem; }
-    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-    .flex { display: flex; }
-    .grid { display: grid; }
-    .gap-2 { gap: 0.5rem; }
-    .gap-3 { gap: 0.75rem; }
-    .space-y-3 > * + * { margin-top: 0.75rem; }
-    .space-y-4 > * + * { margin-top: 1rem; }
+
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .font-bold { font-weight: 700; }
+    .font-black { font-weight: 900; }
+
+    .bg-coral { background-color: #F29487; color: #FFFFFF; }
+    .bg-sky-500 { background-color: #0EA5E9; color: #FFFFFF; }
+    .bg-emerald-500 { background-color: #10B981; color: #FFFFFF; }
+    .bg-amber-400 { background-color: #FBBF24; color: #0F172A; }
+    .bg-red-600 { background-color: #DC2626; color: #FFFFFF; }
+    .text-white { color: #FFFFFF; }
+    .text-slate-900 { color: #0F172A; }
+    .text-rose-800 { color: #9F1239; }
+    .text-sky-900 { color: #0C4A6E; }
+    .text-amber-900 { color: #78350F; }
+    .text-persimmon { color: #EA7E56; }
+
+    /* 按鈕與膠囊在離線時維持清楚邊框與可點感 */
+    button, summary {
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .bg-coral, .bg-sky-500, .bg-emerald-500, .bg-amber-400, .bg-red-600 {
+      border-color: transparent;
+    }
+    .w-10.h-10 { width: 2.5rem; height: 2.5rem; }
+    .w-9.h-9 { width: 2.25rem; height: 2.25rem; }
+    .w-11.h-11 { width: 2.75rem; height: 2.75rem; }
+
+    /* 彈窗在未開啟時強制隱藏（即使 .hidden 被覆蓋） */
+    #modal-qr-full:not(.flex),
+    #modal-ticket-edit:not(.flex),
+    #modal-phrase-full:not(.flex),
+    #modal-flight-hotel:not(.flex),
+    #modal-order-card:not(.flex),
+    #modal-event-edit:not(.flex),
+    #modal-add-to-day:not(.flex),
+    #modal-backup:not(.flex),
+    #nav-overlay:not(.flex) {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased selection:bg-coral/30">
