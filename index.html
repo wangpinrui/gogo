@@ -709,6 +709,46 @@
       .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .md\:grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     }
+
+    /* === 修正：safe-area 與漏掉的 Tailwind 規則 === */
+    #main-header {
+      padding-top: calc(0.5rem + env(safe-area-inset-top));
+    }
+    main {
+      padding-top: calc(4.4rem + env(safe-area-inset-top));
+    }
+    #nav-popover {
+      top: calc(4.1rem + env(safe-area-inset-top));
+    }
+    .pt-\[calc\(0\.5rem\+env\(safe-area-inset-top\)\)\] {
+      padding-top: calc(0.5rem + env(safe-area-inset-top));
+    }
+    .pt-\[calc\(4\.4rem\+env\(safe-area-inset-top\)\)\] {
+      padding-top: calc(4.4rem + env(safe-area-inset-top));
+    }
+    .top-\[calc\(4\.1rem\+env\(safe-area-inset-top\)\)\] {
+      top: calc(4.1rem + env(safe-area-inset-top));
+    }
+    .\[overflow-wrap\:anywhere\] {
+      overflow-wrap: anywhere;
+    }
+    .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgb(226, 232, 240);
+    }
+    .divide-slate-300\/40 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(203, 213, 225, 0.40);
+    }
+    html.dark .dark\:divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(255, 255, 255, 0.10);
+    }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .focus\:outline-none:focus {
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+    }
+
     /* 彈窗防禦：未開啟時強制隱藏 */
     #modal-qr-full:not(.flex), #modal-ticket-edit:not(.flex), #modal-phrase-full:not(.flex),
     #modal-flight-hotel:not(.flex), #modal-order-card:not(.flex), #modal-event-edit:not(.flex),
