@@ -71,30 +71,26 @@
       padding-bottom: calc(36px + env(safe-area-inset-bottom));
     }
 
-    /* 2 個緩慢游移的環境光球 (Ambient Mesh Orbs) */
+    /* 2 個靜態柔和環境光球 (以放射漸層取代高耗電 blur 動畫) */
     .ambient-orb {
       position: fixed;
       border-radius: 9999px;
-      filter: blur(84px);
       pointer-events: none;
       z-index: -2;
-      will-change: transform;
     }
     .ambient-orb-1 {
-      width: 340px;
-      height: 340px;
-      top: -80px;
-      left: -80px;
-      background: var(--orb-1);
-      animation: orbFloat1 18s ease-in-out -6s infinite alternate;
+      width: 480px;
+      height: 480px;
+      top: -150px;
+      left: -150px;
+      background: radial-gradient(circle, var(--orb-1) 0%, transparent 70%);
     }
     .ambient-orb-2 {
-      width: 420px;
-      height: 420px;
-      bottom: -90px;
-      right: -110px;
-      background: var(--orb-2);
-      animation: orbFloat2 22s ease-in-out -10s infinite alternate;
+      width: 560px;
+      height: 560px;
+      bottom: -160px;
+      right: -170px;
+      background: radial-gradient(circle, var(--orb-2) 0%, transparent 70%);
     }
 
     /* 省電模式（預設關閉，於實用小工具頁手動切換） */
@@ -105,29 +101,19 @@
     body.power-save #theme-canvas {
       display: none !important;
     }
-    @keyframes orbFloat1 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(55px, 70px, 0) scale(1.12); }
-      100% { transform: translate3d(20px, 120px, 0) scale(0.96); }
-    }
-    @keyframes orbFloat2 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(-65px, -55px, 0) scale(1.14); }
-      100% { transform: translate3d(-25px, -110px, 0) scale(0.95); }
-    }
 
-    /* 毛玻璃共用類別 */
+    /* 毛玻璃共用類別（輕量模糊半徑降低 GPU 耗電） */
     .liquid-glass {
       background: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
     .liquid-glass-strong {
       background: var(--glass-bg-strong);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(16px) saturate(165%);
+      -webkit-backdrop-filter: blur(16px) saturate(165%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
@@ -780,8 +766,8 @@
     }
     #compact-hero-bar > button {
       background: rgba(255, 255, 255, 0.97) !important;
-      backdrop-filter: blur(32px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+      backdrop-filter: blur(16px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(165%) !important;
       box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
     }
     html.dark #compact-hero-bar > button {
@@ -2765,6 +2751,9 @@
        8. Hero 自然上滑淡出 + 超薄單行頂條（滯後演算法）
        ========================================================= */
     function onWindowScroll() {
+      isCanvasScrollPaused = true;
+      clearTimeout(canvasScrollTimer);
+      canvasScrollTimer = setTimeout(() => { isCanvasScrollPaused = false; }, 180);
       if (scrollTicking) return;
       scrollTicking = true;
       requestAnimationFrame(() => {
@@ -2926,13 +2915,34 @@
        ========================================================= */
     let canvasRafId = null;
     let particles = [];
+    let isCanvasScrollPaused = false;
+    let canvasScrollTimer = null;
+    const emojiSpriteCache = {};
+
+    function getEmojiSprite(emoji) {
+      if (emojiSpriteCache[emoji]) return emojiSpriteCache[emoji];
+      const off = document.createElement('canvas');
+      off.width = 64;
+      off.height = 64;
+      const octx = off.getContext('2d');
+      octx.font = '48px sans-serif';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillText(emoji, 32, 34);
+      emojiSpriteCache[emoji] = off;
+      return off;
+    }
+
+    function prefersReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
 
     function startCanvasParticles(dayIdx) {
       cancelAnimationFrame(canvasRafId);
       const cvs = $id('theme-canvas');
       if (!cvs) return;
       const ctx = cvs.getContext('2d');
-      if (isPowerSaveEnabled()) {
+      if (isPowerSaveEnabled() || prefersReducedMotion()) {
         ctx.clearRect(0, 0, cvs.width, cvs.height);
         return;
       }
@@ -2945,7 +2955,9 @@
       else if (liveWeatherOverride === 'snow') pool = ['❄️', '🌨️', '❄️'];
       else if (liveWeatherOverride === 'sun') pool = [...dayObj.particles, '✨'];
 
-      const count = window.innerWidth < 640 ? 22 : 34;
+      pool.forEach(getEmojiSprite);
+
+      const count = window.innerWidth < 640 ? 12 : 18;
       particles = [];
       for (let i = 0; i < count; i++) {
         const emoji = pool[Math.floor(Math.random() * pool.length)];
@@ -2959,18 +2971,31 @@
           x: Math.random() * cvs.width, y: Math.random() * cvs.height,
           vx, vy, size: Math.random() * 18 + 16, alpha: Math.random() * 0.34 + 0.16,
           angle: Math.random() * 360, spin: (Math.random() - 0.5) * 1.2,
-          sway: Math.random() * 0.002 + 0.001, emoji
+          sway: Math.random() * 0.002 + 0.001, emoji,
+          sprite: getEmojiSprite(emoji)
         });
       }
 
-      function tick() {
+      const FRAME_INTERVAL = 1000 / 24;
+      let lastFrameTs = 0;
+
+      function tick(ts) {
+        canvasRafId = requestAnimationFrame(tick);
+        if (document.hidden || isCanvasScrollPaused) {
+          lastFrameTs = ts;
+          return;
+        }
+        if (lastFrameTs && (ts - lastFrameTs) < FRAME_INTERVAL) return;
+        const dtScale = lastFrameTs ? Math.min(3.5, (ts - lastFrameTs) / 16.67) : 1;
+        lastFrameTs = ts;
+
         ctx.clearRect(0, 0, cvs.width, cvs.height);
         const now = Date.now();
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
-          p.y += p.vy;
-          p.x += p.vx + Math.sin(now * p.sway + i) * 0.4;
-          p.angle += p.spin;
+          p.y += p.vy * dtScale;
+          p.x += (p.vx + Math.sin(now * p.sway + i) * 0.4) * dtScale;
+          p.angle += p.spin * dtScale;
           if (p.vy > 0 && p.y > cvs.height + 40) { p.y = -40; p.x = Math.random() * cvs.width; }
           else if (p.vy < 0 && p.y < -40) { p.y = cvs.height + 40; p.x = Math.random() * cvs.width; }
           if (p.x > cvs.width + 40) p.x = -40;
@@ -2980,15 +3005,12 @@
           ctx.translate(p.x, p.y);
           if (p.emoji !== '💧' && p.emoji !== '🌧️' && p.emoji !== '🫧') ctx.rotate((p.angle * Math.PI) / 180);
           ctx.globalAlpha = p.alpha;
-          ctx.font = `${p.size}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(p.emoji, 0, 0);
+          const half = p.size * 0.5;
+          ctx.drawImage(p.sprite, -half, -half, p.size, p.size);
           ctx.restore();
         }
-        canvasRafId = requestAnimationFrame(tick);
       }
-      tick();
+      canvasRafId = requestAnimationFrame(tick);
     }
 
     /* =========================================================
