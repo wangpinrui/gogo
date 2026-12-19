@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jp27-adventure-v9';
+const CACHE_NAME = 'jp27-adventure-v10';
 const APP_SHELL = [
   './',
   './index.html',
