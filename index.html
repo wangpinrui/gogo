@@ -254,6 +254,24 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* 離線保底樣式：Tailwind CDN 無法載入時維持基本版面與彈窗隱藏 */
+    .hidden { display: none !important; }
+    .max-w-4xl { max-width: 56rem; margin-left: auto; margin-right: auto; }
+    .rounded-3xl { border-radius: 1.5rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+    .p-5 { padding: 1.25rem; }
+    .p-4 { padding: 1rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
   </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased selection:bg-coral/30">

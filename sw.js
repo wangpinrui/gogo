@@ -1,10 +1,11 @@
-const CACHE_NAME = 'jp27-adventure-v7';
+const CACHE_NAME = 'jp27-adventure-v8';
 const APP_SHELL = [
   './',
-  './index.html'
+  './index.html',
+  './icon.JPEG'
 ];
 
-// 安裝時快取核心頁面，並立即跳過等待
+// 安裝時快取核心頁面與圖示，並立即跳過等待
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
